@@ -25,7 +25,7 @@ class ReportNov23_29SalesRecon extends Command
             '2026-11-26' => ['0.5' => 0, '1' => 0, '1.5' => 0, 'amount' => 0, 'note' => 'FLAG: no record'],
             '2026-11-27' => ['0.5' => 25, '1' => 5, '1.5' => 48, 'amount' => 28560, 'note' => 'two trips: 20+0+30 and 5+5+18'],
             '2026-11-28' => ['0.5' => 25, '1' => 0, '1.5' => 0, 'amount' => 9000, 'note' => ''],
-            '2026-11-29' => ['0.5' => 10, '1' => 0, '1.5' => 5, 'amount' => 9050, 'note' => 'CONFIRM quantities'],
+            '2026-11-29' => ['0.5' => 10, '1' => 0, '1.5' => 5, 'amount' => 9050, 'note' => 'CONFIRMED'],
         ];
 
         $skuIds = DB::table('skus')->whereNull('deleted_at')

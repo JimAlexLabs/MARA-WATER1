@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import DateField from '../components/DateField';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Download, Loader2, Plus, RefreshCw, Save, Trash2, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { Download, Loader2, RefreshCw, Save, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { api } from '../services/api';
 import { PageShell, PageHero } from '../components/PageShell';
 import AccountsPositionPanel from './AccountsPositionPanel';
@@ -21,6 +21,9 @@ type Snapshot = {
     open_debts: number;
     revenue_after_debts: number;
     account_balance: number;
+    fuel_spend_month?: number;
+    petty_cash_month?: number;
+    token_spend_month?: number;
     prices: string;
     note: string;
     as_of: string;
@@ -230,7 +233,6 @@ const DirectorPlanningPage: React.FC = () => {
   const c = snap.computed;
   const trip = c.trip_pl;
   const split = c.profit_split;
-  const fund = c.funding;
   const sums = (k: string) => PARTNERS.reduce((s, p) => s + Number(getPath(draft, ['profit_split', k, p]) || 0), 0);
 
   /* ───────────────────────── Facts (was Assumptions) ───────────────────────── */
@@ -317,37 +319,23 @@ const DirectorPlanningPage: React.FC = () => {
 
       <section className="mara-panel p-5 space-y-3">
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Payroll — monthly, KES</h3>
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Payroll — monthly, KES (Facts Oct–Dec)</h3>
           <p className="text-xs text-gray-500 mt-0.5">
-            Driver and sales: base + bonuses ≈ 25,000 average. Planning for the next 2 months uses the “with bonuses” figure. Jim’s stipend is not payroll — it’s paid on each month’s profit-share and trips.
+            Confirmed: Driver 18,000 · Sales 16,000 · Manager 18,000 · Cleaning 4,000. No bonuses, no Finalis, no Jim stipend in this period.
           </p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {F('Accountant / manager', ['payroll', 'accountant_manager'], { suffix: 'KES' })}
-          {F('Driver — base', ['payroll', 'driver_low'], { suffix: 'KES' })}
-          {F('Driver — with bonuses', ['payroll', 'driver_high'], { suffix: 'KES' })}
-          {F('Finalis LLP (HR)', ['payroll', 'finalis'], { suffix: 'KES' })}
-          {F('Sales — base', ['payroll', 'sales_low'], { suffix: 'KES' })}
-          {F('Sales — with bonuses', ['payroll', 'sales_high'], { suffix: 'KES' })}
-          <label className="block col-span-2">
-            <span className="text-xs text-gray-500">Profit-split basis (planning figure)</span>
-            <select
-              value={draft.payroll_basis}
-              onChange={(e) => set(['payroll_basis'], e.target.value)}
-              className="mt-1 w-full rounded-lg border border-blue-200 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-900/60 px-2.5 py-1.5 text-sm"
-            >
-              <option value="high">With bonuses (≈ 25k driver &amp; sales) — recommended</option>
-              <option value="low">Base only (18k driver &amp; sales)</option>
-            </select>
-          </label>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          {[1, 2, 3, 4, 5].map((t) => F(`Jim’s stipend — ${t}${t === 5 ? '+' : ''} trip${t > 1 ? 's' : ''}/mo`, ['jim_stipend', `t${t}`], { suffix: 'KES' }))}
+          {F('Manager', ['payroll', 'accountant_manager'], { suffix: 'KES' })}
+          {F('Driver', ['payroll', 'driver_low'], { suffix: 'KES' })}
+          {F('Sales', ['payroll', 'sales_low'], { suffix: 'KES' })}
+          {F('Cleaning / sanitation', ['payroll', 'cleaning'], { suffix: 'KES' })}
         </div>
       </section>
 
       <Card title="Monthly overheads — KES">
-        {Object.keys(draft.overheads).map((k) => F(k.charAt(0).toUpperCase() + k.slice(1), ['overheads', k], { suffix: 'KES' }))}
+        {(['weekly_fuel', 'fuel', 'electricity', 'airtime', 'internet', 'parking', 'cleaning'] as const)
+          .filter((k) => k in (draft.overheads || {}))
+          .map((k) => F(k.charAt(0).toUpperCase() + k.slice(1).replace('_', ' '), ['overheads', k], { suffix: 'KES' }))}
       </Card>
 
       <section className="mara-panel p-5 space-y-3">
@@ -374,57 +362,6 @@ const DirectorPlanningPage: React.FC = () => {
             </div>
           );
         })}
-      </section>
-
-      <Card title="Capital & loan" note="Derrick’s total commitment = capital given + pending.">
-        {F('Diana / Onroy capital given', ['capital', 'diana_onroy'], { suffix: 'KES' })}
-        {F('Derrick capital given', ['capital', 'derrick_given'], { suffix: 'KES' })}
-        {F('Derrick capital pending', ['capital', 'derrick_pending'], { suffix: 'KES' })}
-        <div className="text-xs text-gray-500 flex items-end pb-2">Derrick total: <strong className="ml-1">{money(Number(draft.capital.derrick_given) + Number(draft.capital.derrick_pending))}</strong></div>
-        {F('Loan principal (elder brother)', ['loan', 'principal'], { suffix: 'KES' })}
-        {F('Loan interest (flat)', ['loan', 'rate'], { scale: 100, suffix: '%' })}
-        <label className="block col-span-2">
-          <span className="text-xs text-gray-500">Repayment due</span>
-          <input
-            value={draft.loan.due}
-            onChange={(e) => set(['loan', 'due'], e.target.value)}
-            className="mt-1 w-full rounded-lg border border-blue-200 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-900/60 px-2.5 py-1.5 text-sm"
-          />
-        </label>
-      </Card>
-
-      <section className="mara-panel p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Total spend to date</h3>
-            <p className="text-xs text-gray-500 mt-0.5">Full invoice value vs due now / paid. The difference is retainage still owed.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => set(['spend_items'], [...draft.spend_items, { label: '', full: 0, paid: 0, note: '' }])}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
-          ><Plus className="w-3.5 h-3.5" /> Add line</button>
-        </div>
-        <div className="space-y-2">
-          {draft.spend_items.map((row: any, i: number) => (
-            <div key={i} className="grid grid-cols-12 gap-2 items-end">
-              <label className="col-span-12 md:col-span-5">
-                <span className="text-xs text-gray-500">Item</span>
-                <input value={row.label} onChange={(e) => set(['spend_items', i, 'label'], e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-blue-200 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-900/60 px-2.5 py-1.5 text-sm" />
-              </label>
-              <div className="col-span-5 md:col-span-2"><Field label="Full value" value={row.full} onChange={(v) => set(['spend_items', i, 'full'], v ?? 0)} /></div>
-              <div className="col-span-5 md:col-span-2"><Field label="Paid / due now" value={row.paid} onChange={(v) => set(['spend_items', i, 'paid'], v ?? 0)} /></div>
-              <label className="col-span-10 md:col-span-2">
-                <span className="text-xs text-gray-500">Note</span>
-                <input value={row.note} onChange={(e) => set(['spend_items', i, 'note'], e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-blue-200 bg-blue-50/60 dark:bg-blue-950/20 dark:border-blue-900/60 px-2.5 py-1.5 text-sm" />
-              </label>
-              <button type="button" aria-label="Remove line" onClick={() => set(['spend_items'], draft.spend_items.filter((_: any, j: number) => j !== i))}
-                className="col-span-2 md:col-span-1 p-2 text-gray-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
-            </div>
-          ))}
-        </div>
       </section>
 
       <Card title="Bailing paper on hand — override (sheets)" note="Leave empty to use live inventory stock. Enter a confirmed warehouse count to override.">
@@ -672,79 +609,6 @@ const DirectorPlanningPage: React.FC = () => {
     </div>
   );
 
-  /* ───────────────────────── Funding & Startup ───────────────────────── */
-  const fundingTab = (
-    <div className="space-y-4">
-      {liveFacts}
-      <section className="mara-panel p-5 space-y-3">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">A. Total spend to date</h3>
-        <Table>
-          <thead><tr><TH right={false}>Item</TH><TH>Full value</TH><TH>Due now / paid</TH><TH right={false}>Note</TH></tr></thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-            {fund.spend_items.map((r: any, i: number) => (
-              <tr key={i}><TD right={false}>{r.label}</TD><TD>{money(r.full)}</TD><TD>{money(r.paid)}</TD><TD right={false} className="text-gray-500">{r.note}</TD></tr>
-            ))}
-            <tr className="bg-gray-50 dark:bg-gray-800/60 font-semibold"><TD right={false}>TOTAL</TD><TD>{money(fund.spend_full)}</TD><TD>{money(fund.spend_paid)}</TD><TD right={false}>{`Retainage still owed ${money(fund.retainage_pending)}`}</TD></tr>
-          </tbody>
-        </Table>
-      </section>
-
-      <div className="grid lg:grid-cols-2 gap-4">
-        <section className="mara-panel p-5 space-y-2">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">B. Loan — elder brother</h3>
-          <dl className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
-            {[['Principal', money(fund.loan.principal)], ['Interest rate (flat)', pct(fund.loan.rate, 0)], ['Interest amount', money(fund.loan.interest)], ['TOTAL REPAYMENT', money(fund.loan.total_repayment)], ['Repayment due', fund.loan.due]].map(([k, v]) => (
-              <div key={k} className="flex justify-between py-1.5"><dt className="text-gray-500">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
-            ))}
-          </dl>
-        </section>
-        <section className="mara-panel p-5 space-y-2">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">C. Funding reconciliation</h3>
-          <dl className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
-            {[['Partner capital received to date', money(fund.reconciliation.capital_received)], ['Partner capital pending (Derrick)', money(fund.reconciliation.capital_pending)], ['Loan from elder brother', money(fund.reconciliation.loan)], ['TOTAL FUNDING LINED UP', money(fund.reconciliation.total_funding)], ['less: TOTAL SPEND TO DATE (full)', money(-fund.reconciliation.total_spend)]].map(([k, v]) => (
-              <div key={k} className="flex justify-between py-1.5"><dt className="text-gray-500">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
-            ))}
-            <div className="flex justify-between py-1.5"><dt className="font-semibold">BUFFER REMAINING</dt><dd className={`font-bold tabular-nums ${neg(fund.reconciliation.buffer)}`}>{money(fund.reconciliation.buffer)}</dd></div>
-          </dl>
-        </section>
-      </div>
-
-      <section className="mara-panel p-5 space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">D. Bailing paper — one trip minus what’s in the warehouse</h3>
-          <p className="text-xs text-gray-500 mt-0.5">Need = bottles on the trip ÷ bottles per bale (one sheet per bale). On hand = live inventory unless overridden on Assumptions. Bags of {draft.sheets_per_bag} sheets, priced at the listed per-sheet rate.</p>
-        </div>
-        <Table>
-          <thead><tr><TH right={false}>SKU</TH><TH>Need (sheets)</TH><TH>On hand</TH><TH>Deficit</TH><TH>Bags needed</TH><TH>Rate/sheet</TH><TH>Cost (KES)</TH></tr></thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-            {fund.bailing_paper.rows.map((r: any) => (
-              <tr key={r.size}>
-                <TD right={false} className="font-medium">{r.size}</TD><TD>{Number(r.need_sheets).toLocaleString()}</TD>
-                <TD>{Number(r.on_hand_sheets).toLocaleString()} <span className="text-[10px] text-gray-400">{r.on_hand_source}</span></TD>
-                <TD>{Number(r.deficit_sheets).toLocaleString()}</TD><TD>{r.bags_needed}</TD><TD>{dec(r.rate_per_sheet)}</TD><TD className="font-semibold">{money(r.cost)}</TD>
-              </tr>
-            ))}
-            <tr className="bg-gray-50 dark:bg-gray-800/60 font-semibold"><TD right={false}>TOTAL</TD><TD>{''}</TD><TD>{''}</TD><TD>{''}</TD><TD>{''}</TD><TD>{''}</TD><TD>{money(fund.bailing_paper.total)}</TD></tr>
-          </tbody>
-        </Table>
-      </section>
-
-      <section className="mara-panel p-5 space-y-2">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">E. Bare-minimum cash needed to fully start operations</h3>
-        <dl className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
-          {[['Bailing paper deficit (block D)', fund.startup.bailing_deficit], ['Buffer remaining after spend to date (block C)', fund.startup.buffer_remaining]].map(([k, v]: any) => (
-            <div key={k} className="flex justify-between py-1.5"><dt className="text-gray-500">{k}</dt><dd className="font-semibold tabular-nums">{money(v)}</dd></div>
-          ))}
-          <div className="flex justify-between py-1.5"><dt className="font-semibold">SHORTFALL / (surplus) after buying bailing paper</dt><dd className={`font-bold tabular-nums ${neg(fund.startup.shortfall_or_surplus)}`}>{money(fund.startup.shortfall_or_surplus)}</dd></div>
-          {[['Reference: 1 full month fixed cost, low payroll', fund.startup.month_fixed_low], ['Reference: 1 full month fixed cost, high payroll', fund.startup.month_fixed_high]].map(([k, v]: any) => (
-            <div key={k} className="flex justify-between py-1.5"><dt className="text-gray-500">{k}</dt><dd className="font-semibold tabular-nums">{money(v)}</dd></div>
-          ))}
-        </dl>
-        <p className="text-xs text-gray-500">The old production-rate / conveyor block was removed for this model.</p>
-      </section>
-    </div>
-  );
-
   return (
     <PageShell>
       <PageHero
@@ -773,7 +637,7 @@ const DirectorPlanningPage: React.FC = () => {
           { label: 'Total sales (live)', value: money(live?.total_sales) },
           { label: 'Trip model revenue', value: money(A.revenue) },
           { label: 'Open debts', value: money(live?.open_debts) },
-          { label: 'Funding buffer', value: money(fund.reconciliation.buffer) },
+          { label: 'Petty cash (month)', value: money(live?.petty_cash_month) },
         ]}
       />
 
