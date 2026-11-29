@@ -67,6 +67,8 @@ class ApplyRound7InventoryReceipts extends Command
                     ['qty' => 0, 'created_by' => null]
                 );
                 $stock->update(['qty' => (float) $stock->qty + $qty]);
+                $uid = \App\Models\User::whereHas('role', fn ($q) => $q->where('code', 'ADMIN'))->value('id')
+                    ?: \App\Models\User::value('id');
                 StockMove::create([
                     'move_type' => 'grn',
                     'item_type' => 'material',
@@ -76,10 +78,15 @@ class ApplyRound7InventoryReceipts extends Command
                     'uom' => 'bottle',
                     'ref_entity' => 'round7_receipt',
                     'ref_id' => 'R7-27NOV',
+                    'moved_by' => $uid,
+                    'created_by' => $uid,
+                    'updated_by' => $uid,
                 ]);
                 AuditLogger::log('receipt', 'materials', $mat->id, ['code' => $r['code'], 'qty' => $qty, 'date' => '2026-11-27']);
                 $this->info("Receipt {$r['code']} +{$qty}");
             }
+            $uid = \App\Models\User::whereHas('role', fn ($q) => $q->where('code', 'ADMIN'))->value('id')
+                ?: \App\Models\User::value('id');
             foreach ($capAdds as $c) {
                 $mat = Material::where('code', 'like', $c['code'].'%')->whereNull('deleted_at')->orderBy('code')->first();
                 if (!$mat) {
@@ -100,6 +107,9 @@ class ApplyRound7InventoryReceipts extends Command
                     'uom' => 'pcs',
                     'ref_entity' => 'round7_receipt',
                     'ref_id' => 'R7-27NOV',
+                    'moved_by' => $uid,
+                    'created_by' => $uid,
+                    'updated_by' => $uid,
                 ]);
                 $this->info("Receipt {$mat->code} +{$c['qty']}");
             }
