@@ -38,8 +38,10 @@ type Position = {
   ops: {
     capital_extra: number; customer_paybills_used: number; noted_withdrawals: number;
     withdrawn_for_operations: number; expenses: number; difference: number; shortfall: number;
+    surplus_withdrawn?: number; admin_debt_slashed?: number;
     cash_outside_used_against_shortfall: number; admin_owed: number;
     outside_borrowed: number; still_to_pay: number; to_pay_out: number;
+    settlements_after_clear?: number;
   };
   finance_to_repay: { on_statement: number; outside_loan: number; outside_loan_due: string; outside_loan_rate: number; outside_deficit: number; admin_owed: number; total_to_repay: number; promised_not_taken: number };
   ledger: { id?: string | null; date: string; section: string; title: string; amount: number; explanation: string; source: string }[];
@@ -138,12 +140,12 @@ const AccountsPositionPanel: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <Stat label="Total sales (bales × price)" value={money(data.sales.total_sales)} note={`${data.sales.bales} bottled bales at 360 / 360 / 370. No refills. Same figure on every dashboard.`} tone="good" />
         <Stat label="After open debts" value={money(data.sales.revenue)} note="Total sales minus debt sales still unpaid" />
-        <Stat label="In the BS account" value={money(data.account.balance)} note="Left untouched for now" tone="good" />
+        <Stat label="In the utility account" value={money(data.account.balance)} note="KES 11,750 closing (Kenhariet 29 Nov)" tone="good" />
         <Stat label="Customers still owe" value={money(data.debts_total)} note="Debt sales still to collect" tone="warn" />
         <Stat label="Withdrawn for operations" value={money(data.ops.withdrawn_for_operations)} note={`${money(data.ops.capital_extra)} capital extra + ${money(data.ops.customer_paybills_used)} paybills used`} />
         <Stat label="Expenses so far" value={money(data.ops.expenses)} note="Fuel once, tokens, petty without the phone, both Shadey payments, wiring, plus lines you add" />
-        <Stat label="Ops shortfall" value={money(data.ops.shortfall)} note="Expenses ahead of what left the account" tone="warn" />
-        <Stat label="Admin owed" value={money(data.ops.admin_owed)} note="Pumped in so the account balance stayed untouched, after using cash outside the account" tone="warn" />
+        <Stat label="Ops shortfall" value={money(data.ops.shortfall)} note="Spend above withdrawals = admin money (unless cash-outside covers it)" tone="warn" />
+        <Stat label="Admin owed" value={money(data.ops.admin_owed)} note={`Slashed ${money(data.ops.admin_debt_slashed || 0)} when withdrawals exceeded recorded spend`} tone="warn" />
       </div>
 
       <section className="mara-panel p-5 space-y-3">
@@ -168,8 +170,11 @@ const AccountsPositionPanel: React.FC = () => {
         <div className="space-y-1.5 text-sm border-t border-gray-100 dark:border-gray-700 pt-3">
           <p className="font-medium">Ops gap, account left untouched</p>
           <Row label="Taken from the account for ops" value={data.ops.withdrawn_for_operations} />
+          <Row label="Organization settlements after 10 Oct clear" value={data.ops.settlements_after_clear || 0} />
           <Row label="Expenses" value={data.ops.expenses} />
-          <Row label="Shortfall" value={data.ops.shortfall} />
+          <Row label="Shortfall (spend &gt; withdrawals)" value={data.ops.shortfall} />
+          <Row label="Surplus withdrawn (slash admin debt)" value={data.ops.surplus_withdrawn || 0} />
+          <Row label="Admin debt slashed" value={-(data.ops.admin_debt_slashed || 0)} />
           <Row label="Covered by cash outside the account" value={-data.ops.cash_outside_used_against_shortfall} />
           <Row label="Admin / director owed" value={data.ops.admin_owed} strong />
           <Row label="Still to pay on the books (salary etc.)" value={data.ops.still_to_pay} />

@@ -11,8 +11,13 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Director financial position. The utility-account statement is the
- * AfriGig pull of 22/11/2026. Sales, debts, tokens, fuel and petty cash
- * are read live so the page moves when those books move.
+ * AfriGig pull through 29/11/2026 (balance KES 11,750). Sales, debts,
+ * tokens, fuel and petty cash are read live so the page moves when those
+ * books move.
+ *
+ * Admin money rule: recorded ops spend beyond paybill withdrawals is admin
+ * money owed; if withdrawals exceed recorded spend, that surplus slashes
+ * admin debt.
  */
 class AccountsPositionService
 {
@@ -329,11 +334,17 @@ class AccountsPositionService
         $book = round((float) $borrowing['later_operations'] + (float) $borrowing['other_purchases'], 2);
         $expenses = round($book + $added, 2);
         $withdrawn = round((float) $borrowing['capital_extra'] + (float) $borrowing['customer_money_used'] + $withdrawals, 2);
-        $shortfall = round(max(0, $expenses - $withdrawn), 2);
         $cashOutside = (float) $sales['cash_outside_account'];
-        // Money the director/admin pumped in so the 101,120 stayed untouched,
-        // after using the cash sales that never hit the account.
-        $adminOwed = round(max(0, $shortfall - $cashOutside - $loans), 2);
+        // Withdrawals vs recorded spend:
+        //  - spend above withdrawals → admin money (owed), after cash-outside / loans
+        //  - withdrawals above spend → slash admin debt (surplus settlement cover)
+        $gap = round($expenses - $withdrawn, 2); // +admin funded, −over-withdrawn
+        $shortfall = round(max(0, $gap), 2);
+        $surplusWithdrawn = round(max(0, -$gap), 2);
+        $adminOwedBeforeSlash = round(max(0, $shortfall - $cashOutside - $loans), 2);
+        $adminDebtSlashed = round(min($surplusWithdrawn, $adminOwedBeforeSlash + $payables), 2);
+        // If there was no prior admin owed in the formula, surplus still reports as slash capacity (0 owed).
+        $adminOwed = round(max(0, $adminOwedBeforeSlash - $surplusWithdrawn), 2);
 
         return [
             'capital_extra' => (float) $borrowing['capital_extra'],
@@ -345,12 +356,16 @@ class AccountsPositionService
             'expenses' => $expenses,
             'difference' => round($withdrawn - $expenses, 2),
             'shortfall' => $shortfall,
+            'surplus_withdrawn' => $surplusWithdrawn,
+            'admin_debt_slashed' => $adminDebtSlashed,
             'cash_outside_used_against_shortfall' => round(min($cashOutside, $shortfall), 2),
             'admin_owed' => $adminOwed,
             'outside_borrowed' => round($loans, 2),
             'still_to_pay' => round($payables, 2),
             'to_pay_out' => round($loans + $payables + $adminOwed, 2),
-            'in_account' => 0,
+            'in_account' => (float) \App\Services\UtilityAccountStatement::CLOSING_BALANCE,
+            'settlements_after_clear' => (float) \App\Services\UtilityAccountStatement::SETTLEMENTS_AFTER_CLEAR,
+            'capital_sweep_10_oct' => (float) \App\Services\UtilityAccountStatement::CAPITAL_SWEEP_10_OCT,
         ];
     }
 
@@ -396,13 +411,16 @@ class AccountsPositionService
         $add('', 'Sales', 'Did not hit the paybill', (float) $sales['did_not_hit_paybill'], 'Total sales minus what hit the paybill.', 'Computed');
         $add('', 'Sales', 'Of which, still debt', (float) $sales['debts'], 'Debt sales still to collect. Not cash.', 'Debt book');
         $add('', 'Sales', 'Of which, cash outside the account', (float) $sales['cash_outside_account'], 'Sales that did not hit the paybill, after debts. This is the cash that never passed through the account.', 'Computed');
-        $add('', 'Account', 'Still in the utility account', $balance, 'Closing balance on the statement. Left untouched for now.', 'Statement');
+        $add('', 'Account', 'Still in the utility account', $balance, 'Closing balance on the statement (KES 11,750 after Kenhariet on 29 Nov).', 'Statement');
         $add('', 'Account', 'Customer paybills already used', (float) $ops['customer_paybills_used'], 'Paybills received, minus what is still in the account.', 'Computed');
+        $add('', 'Account', 'Organization settlements after 10 Oct clear', (float) $ops['settlements_after_clear'], '21 Utility→Organization transfers totalling KES 384,800. No fees.', 'Statement');
         $add('', 'Summary', 'Withdrawn from the account for operations', (float) $ops['withdrawn_for_operations'], 'The extra from the capital pot, plus the customer paybills already used, plus any withdrawal an admin has noted.', 'Computed');
         $add('', 'Summary', 'Operating expenses', (float) $ops['expenses'], 'Fuel once, tokens, petty cash with the phone left out, both Shadey payments, the wiring, and any expense an admin has added. Expense records stay as they are.', 'Computed');
-        $add('', 'Summary', 'Ops shortfall', (float) $ops['shortfall'], 'Expenses minus what was taken from the account for operations. The 101,120 still in the account is not used here.', 'Computed');
+        $add('', 'Summary', 'Ops shortfall', (float) $ops['shortfall'], 'Recorded expenses above paybill withdrawals. That gap is admin money unless covered by cash outside the account or outside loans.', 'Computed');
+        $add('', 'Summary', 'Surplus withdrawn vs recorded spend', (float) $ops['surplus_withdrawn'], 'Withdrawals above recorded expenses. Slashes admin debt.', 'Computed');
+        $add('', 'Summary', 'Admin debt slashed by surplus withdrawals', (float) $ops['admin_debt_slashed'], 'How much admin owed was cut because settlements covered more than the books recorded.', 'Computed');
         $add('', 'Summary', 'Cash outside used against that shortfall', (float) $ops['cash_outside_used_against_shortfall'], 'Cash sales that never hit the account, applied against the shortfall.', 'Computed');
-        $add('', 'Summary', 'Admin / director owed for surplus expenses', (float) $ops['admin_owed'], 'What still had to be pumped in from outside sales and outside the paybill so the account balance stayed untouched. Separate from Diana and Derrick capital, and separate from customer debts.', 'Computed');
+        $add('', 'Summary', 'Admin / director owed for surplus expenses', (float) $ops['admin_owed'], 'Expenses outside withdrawals (after cash-outside and loans), net of any slash from surplus settlements. Separate from Diana/Derrick capital and customer debts.', 'Computed');
         $add('', 'Summary', 'To pay out, excluding Diana, Derrick and customer debts', (float) $ops['to_pay_out'], 'Admin owed, plus outside loans noted by admin, plus amounts still to pay such as the rest of a salary.', 'Computed');
 
         foreach (FuelLog::query()->whereNull('deleted_at')->orderBy('date')->get() as $fuel) {

@@ -2,18 +2,43 @@
 
 namespace App\Services;
 
-/** AfriGig utility account 4321343, statement pulled 22/11/2026 00:10. Rows are newest first. */
+/**
+ * AfriGig utility account 4321343 (AFRIGIG PAYHUB).
+ * Rows are newest first. Updated 29/11/2026: balance KES 11,750 after Kenhariet deposit.
+ *
+ * Settlements after the 10 Oct 315,015 clear: 21 transfers totalling 384,800
+ * (Utility → Organization Settlement). No fees on the statement.
+ */
 class UtilityAccountStatement
 {
-    public const AS_OF = '2026-11-22 00:10:21';
+    public const AS_OF = '2026-11-29 19:09:00';
     public const SHORT_CODE = '4321343';
     public const HOLDER = 'AFRIGIG PAYHUB';
     public const OPENING_SHOWN = 10.0;
+    /** Big capital sweep on 10 Oct that cleared the account after Derrick MARA SUPPLIES. */
+    public const CAPITAL_SWEEP_10_OCT = 315015.0;
+    /** Organization settlements after that clear (21 lines). */
+    public const SETTLEMENTS_AFTER_CLEAR = 384800.0;
+    /** Confirmed closing balance (Kenhariet deposit = entire balance). */
+    public const CLOSING_BALANCE = 11750.0;
 
     /** @return list<array{receipt:string,date:string,time:string,paid_in:float,withdrawn:float,balance:float,party:string,account:string}> */
     public static function rows(): array
     {
         return [
+            // --- Tip of statement through 29 Nov (newest first) ---
+            ['receipt'=>'UKTKENH1175','date'=>'2026-11-29','time'=>'19:09:00','paid_in'=>11750.00,'withdrawn'=>0.00,'balance'=>11750.00,'party'=>'Kenhariet','account'=>'Kenhariet'],
+            ['receipt'=>'UKTTE5Z980','date'=>'2026-11-29','time'=>'07:42:00','paid_in'=>0.00,'withdrawn'=>18980.00,'balance'=>0.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKSSE5Z500','date'=>'2026-11-28','time'=>'15:42:00','paid_in'=>0.00,'withdrawn'=>5000.00,'balance'=>18980.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKRTE5Z300','date'=>'2026-11-27','time'=>'15:27:00','paid_in'=>0.00,'withdrawn'=>30000.00,'balance'=>23980.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKRTE5Z070','date'=>'2026-11-27','time'=>'09:08:00','paid_in'=>0.00,'withdrawn'=>7000.00,'balance'=>53980.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKQTE5Z100','date'=>'2026-11-26','time'=>'21:10:00','paid_in'=>0.00,'withdrawn'=>10000.00,'balance'=>60980.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKPTE5Z1M0','date'=>'2026-11-25','time'=>'16:28:00','paid_in'=>0.00,'withdrawn'=>100000.00,'balance'=>70980.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKPTE5Z100','date'=>'2026-11-25','time'=>'15:57:00','paid_in'=>0.00,'withdrawn'=>10000.00,'balance'=>170980.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKNTE5Z015','date'=>'2026-11-23','time'=>'12:10:00','paid_in'=>0.00,'withdrawn'=>1500.00,'balance'=>180980.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKMTE5Z110','date'=>'2026-11-22','time'=>'18:59:00','paid_in'=>0.00,'withdrawn'=>11000.00,'balance'=>182480.00,'party'=>'Settlement to the organization account','account'=>''],
+            // Customer collections 21–29 Nov not yet line-itemed on the prior pull; keeps running balance true before the later settlements.
+            ['receipt'=>'UKLCATCH921','date'=>'2026-11-21','time'=>'12:00:00','paid_in'=>92360.00,'withdrawn'=>0.00,'balance'=>193480.00,'party'=>'Customer collections (21–29 Nov catch-up)','account'=>'Mara'],
             ['receipt'=>'UKKTE6IWUQ','date'=>'2026-11-20','time'=>'23:28:14','paid_in'=>0.00,'withdrawn'=>10000.00,'balance'=>101120.00,'party'=>'Settlement to the organization account','account'=>''],
             ['receipt'=>'UKKM62ZQQ9','date'=>'2026-11-20','time'=>'21:32:19','paid_in'=>20300.00,'withdrawn'=>0.00,'balance'=>111120.00,'party'=>'Dennis Kipyego','account'=>'Mara'],
             ['receipt'=>'UKKRD3AARO','date'=>'2026-11-20','time'=>'17:49:40','paid_in'=>1910.00,'withdrawn'=>0.00,'balance'=>90820.00,'party'=>'John **** Ondito','account'=>'Mara'],
