@@ -24,6 +24,10 @@ type Snapshot = {
     fuel_spend_month?: number;
     petty_cash_month?: number;
     token_spend_month?: number;
+    salary_spend_month?: number;
+    topseal_spend_month?: number;
+    supply_orders_month?: number;
+    ops_expenses_all_time?: number;
     prices: string;
     note: string;
     as_of: string;
@@ -167,8 +171,8 @@ const DirectorPlanningPage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (tab === 'accounts') return;
     const timer = window.setInterval(() => {
+      if (tab === 'accounts') return;
       api.get('/operations/model').then((res) => {
         const data = res.data.data as Snapshot;
         setSnap((prev) => (prev ? { ...prev, live: data.live, computed: dirty ? prev.computed : data.computed, app_prices: data.app_prices } : data));
@@ -635,9 +639,9 @@ const DirectorPlanningPage: React.FC = () => {
         }
         stats={[
           { label: 'Total sales (live)', value: money(live?.total_sales) },
-          { label: 'Trip model revenue', value: money(A.revenue) },
-          { label: 'Open debts', value: money(live?.open_debts) },
-          { label: 'Petty cash (month)', value: money(live?.petty_cash_month) },
+          { label: 'Ops expenses (live)', value: money(live?.ops_expenses_all_time) },
+          { label: 'Fuel / tokens (month)', value: money((live?.fuel_spend_month || 0) + (live?.token_spend_month || 0)) },
+          { label: 'Salaries + seals (month)', value: money((live?.salary_spend_month || 0) + (live?.topseal_spend_month || 0)) },
         ]}
       />
 

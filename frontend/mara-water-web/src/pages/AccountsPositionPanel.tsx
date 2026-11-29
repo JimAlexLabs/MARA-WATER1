@@ -13,7 +13,11 @@ type Position = {
   account: { holder: string; short_code: string; balance: number; paid_in: number; withdrawn: number };
   money_in: { collections: number; finance_on_statement: number; finance_lines: { date: string; party: string; account: string; amount: number }[] };
   deductions: { total: number; lines: { date: string; amount: number; balance_after: number }[] };
-  bills: { tokens: number; fuel: number; petty: number; total: number; lines: Line[]; duplicates_left_out: Line[] };
+  bills: {
+    tokens: number; fuel: number; salaries?: number; top_seals?: number; petty: number;
+    supply_orders?: number; total: number; lines: Line[]; duplicates_left_out: Line[];
+    live_as_of?: string;
+  };
   after_bills: number;
   purchases: Purchase[];
   purchases_paid: number;
@@ -78,8 +82,18 @@ const AccountsPositionPanel: React.FC = () => {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(() => load(true), 30000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => load(true), 10000);
+    const onFocus = () => load(true);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') onFocus();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [load]);
 
   const saveLine = async (e: React.FormEvent) => {
@@ -143,7 +157,7 @@ const AccountsPositionPanel: React.FC = () => {
         <Stat label="In the utility account" value={money(data.account.balance)} note="KES 11,750 closing (Kenhariet 29 Nov)" tone="good" />
         <Stat label="Customers still owe" value={money(data.debts_total)} note="Debt sales still to collect" tone="warn" />
         <Stat label="Withdrawn for operations" value={money(data.ops.withdrawn_for_operations)} note={`${money(data.ops.capital_extra)} capital extra + ${money(data.ops.customer_paybills_used)} paybills used`} />
-        <Stat label="Expenses so far" value={money(data.ops.expenses)} note="Fuel once, tokens, petty without the phone, both Shadey payments, wiring, plus lines you add" />
+        <Stat label="Expenses so far" value={money(data.ops.expenses)} note="Live fuel, tokens, salaries, top seals, petty, Shadey/wiring + lines you add — refreshes every 10s" />
         <Stat label="Ops shortfall" value={money(data.ops.shortfall)} note="Spend above withdrawals = admin money (unless cash-outside covers it)" tone="warn" />
         <Stat label="Admin owed" value={money(data.ops.admin_owed)} note={`Slashed ${money(data.ops.admin_debt_slashed || 0)} when withdrawals exceeded recorded spend`} tone="warn" />
       </div>
@@ -195,10 +209,13 @@ const AccountsPositionPanel: React.FC = () => {
             <Row label="Left in the account" value={data.account.balance} strong />
           </div>
           <div className="space-y-1.5">
-            <p className="font-medium">Bills subtracted from those deductions</p>
+            <p className="font-medium">Live bills (auto-update on every record)</p>
             <Row label="Tokens" value={data.bills.tokens} />
             <Row label="Fuel log" value={data.bills.fuel} />
-            <Row label="Petty cash, duplicates left out" value={data.bills.petty} />
+            <Row label="Salaries / wages" value={data.bills.salaries || 0} />
+            <Row label="Top seals / top caps" value={data.bills.top_seals || 0} />
+            <Row label="Other petty cash" value={data.bills.petty} />
+            <Row label="Other supply orders" value={data.bills.supply_orders || 0} />
             <Row label="Bills" value={data.bills.total} strong />
             <Row label="Deductions still to explain" value={data.after_bills} />
             <Row label="Purchases paid" value={data.purchases_paid} />
@@ -207,6 +224,7 @@ const AccountsPositionPanel: React.FC = () => {
           </div>
         </div>
         <p className="text-xs text-gray-500">
+          Live books as of {data.bills.live_as_of || data.as_of}. New petty cash, fuel, tokens, salaries, top seals and supply orders hit these totals automatically.
           Cash sales recorded outside this account: {money(data.cash_sales.total)} ({money(data.cash_sales.orders)} on outlet tickets, {money(data.cash_sales.trips)} on field trips).
           M-Pesa already on the statement ({money(data.cash_sales.mpesa_already_on_statement)} in the sales book) is not added again.
           Customer debts of {money(data.debts_total)} are not in the cash we should be holding.

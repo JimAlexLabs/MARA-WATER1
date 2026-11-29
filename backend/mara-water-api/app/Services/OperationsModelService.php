@@ -601,7 +601,7 @@ class OperationsModelService
         $rows = UtilityAccountStatement::rows();
         $accountBalance = round((float) ($rows[0]['balance'] ?? 0), 2);
 
-        // Round 7 DOTE live feeds — no manual override.
+        // Live books — Planning Facts refresh whenever these tables change.
         // petty_cash_entries uses amount_in / amount_out (not amount/category/notes).
         $nairobi = now('Africa/Nairobi');
         $fuelMonth = (float) \App\Models\FuelLog::query()
@@ -610,21 +610,61 @@ class OperationsModelService
             ->sum('cost');
         $pettyMonth = 0.0;
         $tokenMonth = 0.0;
+        $salaryMonth = 0.0;
+        $topSealMonth = 0.0;
         if (\Illuminate\Support\Facades\Schema::hasTable('petty_cash_entries')) {
             $pettyBase = \App\Models\PettyCashEntry::query()
+                ->with('account')
                 ->whereYear('entry_date', $nairobi->year)
-                ->whereMonth('entry_date', $nairobi->month);
-            $pettyMonth = (float) (clone $pettyBase)
-                ->where('description', 'not like', '%token%')
-                ->whereDoesntHave('account', fn ($account) => $account->where('code', '5460'))
-                ->sum('amount_out');
-            $tokenMonth = (float) (clone $pettyBase)
-                ->where(function ($q) {
-                    $q->where('description', 'like', '%token%')
-                        ->orWhereHas('account', fn ($account) => $account->where('code', '5460'));
-                })
-                ->sum('amount_out');
+                ->whereMonth('entry_date', $nairobi->month)
+                ->where('amount_out', '>', 0)
+                ->get();
+            foreach ($pettyBase as $entry) {
+                $out = (float) $entry->amount_out;
+                $code = (string) ($entry->account->code ?? '');
+                $desc = strtolower((string) $entry->description);
+                $isToken = $code === '5460' || str_contains($desc, 'token');
+                $isSalary = in_array($code, ['5000', '5010', '5020'], true)
+                    || str_contains($desc, 'salar')
+                    || str_contains($desc, 'wage')
+                    || str_contains($desc, 'production ladies');
+                $isTopSeal = str_contains($desc, 'top cap')
+                    || str_contains($desc, 'topcap')
+                    || str_contains($desc, 'top seal')
+                    || str_contains($desc, 'topseal')
+                    || (str_contains($desc, 'seal') && ! str_contains($desc, 'windscreen'));
+                if ($isToken) {
+                    $tokenMonth += $out;
+                } elseif ($isSalary) {
+                    $salaryMonth += $out;
+                } elseif ($isTopSeal) {
+                    $topSealMonth += $out;
+                } else {
+                    $pettyMonth += $out;
+                }
+            }
         }
+        if (\Illuminate\Support\Facades\Schema::hasTable('payslips') && \Illuminate\Support\Facades\Schema::hasTable('payroll_runs')) {
+            $salaryMonth += (float) \Illuminate\Support\Facades\DB::table('payslips')
+                ->join('payroll_runs', 'payroll_runs.id', '=', 'payslips.payroll_run_id')
+                ->whereNull('payslips.deleted_at')
+                ->whereNull('payroll_runs.deleted_at')
+                ->where('payroll_runs.status', 'finalized')
+                ->whereYear('payroll_runs.month', $nairobi->year)
+                ->whereMonth('payroll_runs.month', $nairobi->month)
+                ->sum('payslips.net_salary');
+        }
+        $supplyMonth = 0.0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('supply_orders')) {
+            $supplyMonth = (float) \App\Models\SupplyOrder::query()
+                ->whereNull('deleted_at')
+                ->whereNotIn('status', ['cancelled'])
+                ->whereYear('order_date', $nairobi->year)
+                ->whereMonth('order_date', $nairobi->month)
+                ->sum('total_cost');
+        }
+
+        $accounts = app(AccountsPositionService::class)->build();
 
         return [
             'assumptions' => $a,
@@ -641,9 +681,14 @@ class OperationsModelService
                 'fuel_spend_month' => round($fuelMonth, 2),
                 'petty_cash_month' => round($pettyMonth, 2),
                 'token_spend_month' => round($tokenMonth, 2),
+                'salary_spend_month' => round($salaryMonth, 2),
+                'topseal_spend_month' => round($topSealMonth, 2),
+                'supply_orders_month' => round($supplyMonth, 2),
+                'ops_expenses_all_time' => (float) ($accounts['ops']['expenses'] ?? 0),
+                'bills' => $accounts['bills'] ?? [],
                 'bailing_on_hand' => $live,
                 'prices' => 'floor by size (settings)',
-                'note' => 'Live Facts from sales, debts, fuel logs, petty cash, tokens, baling stock. No manual adjust.',
+                'note' => 'Live Facts from sales, debts, fuel, tokens, salaries, top seals, petty cash, supply orders and baling stock. Auto-updates on every record.',
                 'as_of' => now('Africa/Nairobi')->toDateTimeString(),
             ],
         ];

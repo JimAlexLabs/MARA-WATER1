@@ -6,14 +6,15 @@ use App\Models\Debt;
 use App\Models\DirectorLedgerEntry;
 use App\Models\FuelLog;
 use App\Models\PettyCashEntry;
+use App\Models\SupplyOrder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
  * Director financial position. The utility-account statement is the
  * AfriGig pull through 29/11/2026 (balance KES 11,750). Sales, debts,
- * tokens, fuel and petty cash are read live so the page moves when those
- * books move.
+ * tokens, fuel, petty cash, salaries, top-seal purchases and supply orders
+ * are read live so Planning → Accounts moves whenever those books move.
  *
  * Admin money rule: recorded ops spend beyond paybill withdrawals is admin
  * money owed; if withdrawals exceed recorded spend, that surplus slashes
@@ -132,10 +133,14 @@ class AccountsPositionService
             'bills' => [
                 'tokens' => $bills['tokens'],
                 'fuel' => $bills['fuel'],
+                'salaries' => $bills['salaries'],
+                'top_seals' => $bills['top_seals'],
                 'petty' => $bills['petty'],
+                'supply_orders' => $bills['supply_orders'],
                 'total' => $bills['total'],
                 'lines' => $bills['lines'],
                 'duplicates_left_out' => $bills['duplicates'],
+                'live_as_of' => now('Africa/Nairobi')->toDateTimeString(),
             ],
             'after_bills' => $afterBills,
             'purchases' => $purchases['lines'],
@@ -211,8 +216,11 @@ class AccountsPositionService
         $transport = $paid(fn ($label) => str_contains($label, 'transport'));
         $labels = $paid(fn ($label) => str_contains($label, 'label'));
         $restartFuel = $paid(fn ($label) => str_contains($label, 'fuel'));
+        // Top-seal / top-cap cash already sits in bills()->top_seals (petty). Do not
+        // count the same money again when a matching supply-order purchase line exists.
+        $sealPurchases = $paid(fn ($label) => str_contains($label, 'seal') || str_contains($label, 'top cap') || str_contains($label, 'topcap'));
         $startupPurchases = round($bottles + $transport + $labels, 2);
-        $otherPurchases = round(array_sum(array_column($purchaseLines, 'paid')) - $startupPurchases - $restartFuel, 2);
+        $otherPurchases = round(array_sum(array_column($purchaseLines, 'paid')) - $startupPurchases - $restartFuel - $sealPurchases, 2);
 
         $phones = 0.0;
         foreach ($bills['lines'] as $line) {
@@ -415,7 +423,9 @@ class AccountsPositionService
         $add('', 'Account', 'Customer paybills already used', (float) $ops['customer_paybills_used'], 'Paybills received, minus what is still in the account.', 'Computed');
         $add('', 'Account', 'Organization settlements after 10 Oct clear', (float) $ops['settlements_after_clear'], '21 Utility→Organization transfers totalling KES 384,800. No fees.', 'Statement');
         $add('', 'Summary', 'Withdrawn from the account for operations', (float) $ops['withdrawn_for_operations'], 'The extra from the capital pot, plus the customer paybills already used, plus any withdrawal an admin has noted.', 'Computed');
-        $add('', 'Summary', 'Operating expenses', (float) $ops['expenses'], 'Fuel once, tokens, petty cash with the phone left out, both Shadey payments, the wiring, and any expense an admin has added. Expense records stay as they are.', 'Computed');
+        $add('', 'Summary', 'Operating expenses', (float) $ops['expenses'], 'Live fuel log, tokens, salaries, top seals, remaining petty (phone left out), Shadey, wiring, supply-order ops purchases, and any expense an admin has added. Refreshes whenever those books change.', 'Computed');
+        $add('', 'Summary', 'Salaries (live)', (float) $bills['salaries'], 'Base-salary petty lines (CoA 5000) plus finalized payroll nets. Advances noted as payables stay under Still to pay.', 'Petty cash / Payroll');
+        $add('', 'Summary', 'Top seals / top caps (live)', (float) $bills['top_seals'], 'Top-cap and seal purchases from the cash book. Matching supply orders are listed under purchases without double-counting cash.', 'Petty cash / Supply');
         $add('', 'Summary', 'Ops shortfall', (float) $ops['shortfall'], 'Recorded expenses above paybill withdrawals. That gap is admin money unless covered by cash outside the account or outside loans.', 'Computed');
         $add('', 'Summary', 'Surplus withdrawn vs recorded spend', (float) $ops['surplus_withdrawn'], 'Withdrawals above recorded expenses. Slashes admin debt.', 'Computed');
         $add('', 'Summary', 'Admin debt slashed by surplus withdrawals', (float) $ops['admin_debt_slashed'], 'How much admin owed was cut because settlements covered more than the books recorded.', 'Computed');
@@ -430,8 +440,21 @@ class AccountsPositionService
         foreach ($bills['lines'] as $line) {
             $description = (string) ($line['description'] ?? '');
             $low = strtolower($description);
-            if (($line['bucket'] ?? '') === 'Tokens') {
+            $bucket = (string) ($line['bucket'] ?? '');
+            if ($bucket === 'Tokens') {
                 $add((string) $line['date'], 'Expense', $description, (float) $line['amount'], 'Daily tokens. Counted once, from the tokens log.', 'Tokens');
+                continue;
+            }
+            if ($bucket === 'Salaries') {
+                $add((string) $line['date'], 'Expense', $description, (float) $line['amount'], (string) ($line['explanation'] ?? 'Salary / wages from the live cash book or finalized payroll.'), (string) ($line['source'] ?? 'Salaries'));
+                continue;
+            }
+            if ($bucket === 'Top seals') {
+                $add((string) $line['date'], 'Expense', $description, (float) $line['amount'], 'Top-cap / seal purchase from the cash book.', 'Top seals');
+                continue;
+            }
+            if ($bucket === 'Supply order') {
+                $add((string) $line['date'], 'Expense', $description, (float) $line['amount'], (string) ($line['explanation'] ?? 'Live supply order.'), 'Supply order');
                 continue;
             }
             if (str_contains($low, 'phone') && ! str_contains($low, 'internet') && ! str_contains($low, 'minute')) {
@@ -487,8 +510,11 @@ class AccountsPositionService
         if (str_contains($description, 'charger') || str_contains($description, 'barcode') || str_contains($description, 'recorder')) {
             return 'Barcode recorder charger.';
         }
-        if (str_contains($description, 'wage') || str_contains($description, 'production')) {
-            return 'Wages for the production ladies.';
+        if (str_contains($description, 'salar') || str_contains($description, 'wage') || str_contains($description, 'production')) {
+            return 'Salaries / wages from the live cash book.';
+        }
+        if (str_contains($description, 'top cap') || str_contains($description, 'topseal') || str_contains($description, 'seal')) {
+            return 'Top-cap / seal purchase from the live cash book.';
         }
         if (str_contains($description, 'parcel')) {
             return 'Parcel fee.';
@@ -528,7 +554,10 @@ class AccountsPositionService
     private function bills(): array
     {
         $tokens = 0.0;
+        $salaries = 0.0;
+        $topSeals = 0.0;
         $petty = 0.0;
+        $supplyOrders = 0.0;
         $lines = [];
         $duplicates = [];
         $purchaseCash = ['shadey_1' => 0.0, 'shadey_2' => 0.0, 'wiring' => 0.0];
@@ -555,8 +584,18 @@ class AccountsPositionService
             $isToken = $code === '5460' || str_contains($desc, 'token');
             $isFuel = $code === '5200' || str_contains($accountName, 'fuel') || str_contains($desc, 'fuel');
             $isShadey = str_contains($desc, 'shadey');
-            $isService = $desc === 'service payments' || str_contains($desc, 'shadey') && str_contains($desc, '27/26');
+            $isService = $desc === 'service payments' || (str_contains($desc, 'shadey') && str_contains($desc, '27/26'));
             $isWiring = str_contains($desc, 'wiring');
+            $isSalary = in_array($code, ['5000', '5010', '5020'], true)
+                || str_contains($desc, 'salar')
+                || str_contains($desc, 'wage')
+                || str_contains($desc, 'production ladies')
+                || str_contains($desc, 'production lady');
+            $isTopSeal = str_contains($desc, 'top cap')
+                || str_contains($desc, 'topcap')
+                || str_contains($desc, 'top seal')
+                || str_contains($desc, 'topseal')
+                || (str_contains($desc, 'seal') && ! str_contains($desc, 'windscreen'));
 
             if ($isToken) {
                 $tokens += $out;
@@ -582,20 +621,105 @@ class AccountsPositionService
                 $duplicates[] = $row + ['reason' => 'Wiring, counted on the purchase account'];
                 continue;
             }
+            if ($isSalary) {
+                $salaries += $out;
+                $lines[] = $row + ['bucket' => 'Salaries', 'source' => 'Petty cash', 'explanation' => 'Salary / wages from the live cash book.'];
+                continue;
+            }
+            if ($isTopSeal) {
+                $topSeals += $out;
+                $lines[] = $row + ['bucket' => 'Top seals'];
+                continue;
+            }
 
             $petty += $out;
             $lines[] = $row + ['bucket' => 'Petty cash'];
         }
 
+        // Finalized payroll nets — live when HR runs payroll. Advances already in
+        // petty (or director notes) stay as recorded; nets add when a run is finalized.
+        if (Schema::hasTable('payslips') && Schema::hasTable('payroll_runs')) {
+            $payrollRows = DB::table('payslips')
+                ->join('payroll_runs', 'payroll_runs.id', '=', 'payslips.payroll_run_id')
+                ->whereNull('payslips.deleted_at')
+                ->whereNull('payroll_runs.deleted_at')
+                ->where('payroll_runs.status', 'finalized')
+                ->select([
+                    'payslips.net_salary',
+                    'payslips.created_at',
+                    'payroll_runs.month',
+                    'payroll_runs.finalized_at',
+                ])
+                ->get();
+            foreach ($payrollRows as $pay) {
+                $net = round((float) $pay->net_salary, 2);
+                if ($net <= 0) {
+                    continue;
+                }
+                $salaries += $net;
+                $month = $pay->month ? substr((string) $pay->month, 0, 7) : 'payroll';
+                $date = $pay->finalized_at
+                    ? substr((string) $pay->finalized_at, 0, 10)
+                    : ($pay->month ? substr((string) $pay->month, 0, 10) : null);
+                $lines[] = [
+                    'date' => $date,
+                    'description' => 'Payroll net — '.$month,
+                    'amount' => $net,
+                    'bucket' => 'Salaries',
+                    'source' => 'Payroll',
+                    'explanation' => 'Finalized payroll net salary.',
+                ];
+            }
+        }
+
+        // Non-capital supply orders (e.g. seals already cashed in petty are listed
+        // under purchases for the PO trail; cash itself stays in top_seals / petty).
+        if (Schema::hasTable('supply_orders')) {
+            $orders = SupplyOrder::query()
+                ->whereNull('deleted_at')
+                ->whereNotIn('status', ['cancelled'])
+                ->orderBy('order_date')
+                ->get();
+            foreach ($orders as $order) {
+                $kind = strtolower((string) $order->kind);
+                if (in_array($kind, ['bottle_trip', 'labels'], true)) {
+                    continue; // capital / spend_items trail
+                }
+                $cost = round((float) $order->total_cost, 2);
+                if ($cost <= 0) {
+                    continue;
+                }
+                // Seals: cash usually hits petty as TOP CAPS — do not add again to bills total.
+                if (in_array($kind, ['seals', 'seal', 'topseal'], true)) {
+                    continue;
+                }
+                $supplyOrders += $cost;
+                $label = trim(($order->supplier ?: 'Supply').' · '.$kind.($order->reference_no ? ' · '.$order->reference_no : ''));
+                $lines[] = [
+                    'date' => optional($order->order_date)->toDateString(),
+                    'description' => $label,
+                    'amount' => $cost,
+                    'bucket' => 'Supply order',
+                    'explanation' => 'Live supply order ('.$order->status.').',
+                ];
+            }
+        }
+
         $fuel = round((float) FuelLog::query()->whereNull('deleted_at')->sum('cost'), 2);
         $tokens = round($tokens, 2);
+        $salaries = round($salaries, 2);
+        $topSeals = round($topSeals, 2);
         $petty = round($petty, 2);
+        $supplyOrders = round($supplyOrders, 2);
 
         return [
             'tokens' => $tokens,
             'fuel' => $fuel,
+            'salaries' => $salaries,
+            'top_seals' => $topSeals,
             'petty' => $petty,
-            'total' => round($tokens + $fuel + $petty, 2),
+            'supply_orders' => $supplyOrders,
+            'total' => round($tokens + $fuel + $salaries + $topSeals + $petty + $supplyOrders, 2),
             'lines' => $lines,
             'duplicates' => $duplicates,
             'purchase_cash' => $purchaseCash,
@@ -637,7 +761,47 @@ class AccountsPositionService
                 'paid' => $paid,
                 'still_owed' => round(max(0, $full - $paid), 2),
                 'note' => $note,
+                'source' => 'planning',
             ];
+        }
+
+        if (Schema::hasTable('supply_orders')) {
+            $knownRefs = [];
+            foreach ($lines as $line) {
+                if (preg_match('/SO[\/\-]?[0-9]+/i', (string) $line['label'], $m)) {
+                    $knownRefs[strtoupper($m[0])] = true;
+                }
+            }
+            foreach (SupplyOrder::query()->whereNull('deleted_at')->whereNotIn('status', ['cancelled'])->orderBy('order_date')->get() as $order) {
+                $ref = strtoupper((string) ($order->reference_no ?? ''));
+                if ($ref !== '' && isset($knownRefs[$ref])) {
+                    continue;
+                }
+                $full = round((float) $order->total_cost, 2);
+                if ($full <= 0) {
+                    continue;
+                }
+                $kind = strtolower((string) $order->kind);
+                $paid = in_array($order->status, ['received', 'closed', 'completed'], true) ? $full : 0.0;
+                // Seal cash is already in bills top_seals when paid via petty — keep PO trail,
+                // but paid amount here is only for purchase visibility / still_owed.
+                if (in_array($kind, ['seals', 'seal', 'topseal'], true)) {
+                    $paid = $full; // show as paid when ordered; borrowing() strips seal paid from other_purchases
+                }
+                $label = trim(
+                    ucfirst($kind).' — '.($order->supplier ?: 'Supplier')
+                    .($order->reference_no ? ', '.$order->reference_no : '')
+                    .', '.(optional($order->order_date)->format('d-M-y') ?: '')
+                );
+                $lines[] = [
+                    'label' => $label,
+                    'full' => $full,
+                    'paid' => $paid,
+                    'still_owed' => round(max(0, $full - $paid), 2),
+                    'note' => 'Live supply order ('.$order->status.'). Auto-updates when the order is placed or received.',
+                    'source' => 'supply_order',
+                ];
+            }
         }
 
         return ['lines' => $lines];
