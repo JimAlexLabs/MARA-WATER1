@@ -419,7 +419,16 @@ class DriverTripController extends Controller
                     'message' => 'Only bottled / PET finished goods can be sold here (0.5L–20L Premium). Customer REFILL jerricans go on the Refills page.',
                 ], 422);
             }
-            $floorError = \App\Services\MarketPrice::floorError($lineSku, (float) ($line['unit_price'] ?? 0));
+            $linePrice = (float) ($line['unit_price'] ?? 0);
+            $minBale = \App\Services\SalesRevenueService::minBalePrice();
+            if ($linePrice + 0.001 < $minBale) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Price cannot be below the minimum of KES '.number_format($minBale, 0)
+                        .' per bale (adjustable in settings).',
+                ], 422);
+            }
+            $floorError = \App\Services\MarketPrice::floorError($lineSku, $linePrice);
             if ($floorError) {
                 return response()->json(['success' => false, 'message' => $floorError], 422);
             }

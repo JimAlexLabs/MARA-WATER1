@@ -536,7 +536,19 @@ class OrderController extends Controller
                     $listPrice !== null ? (float) $listPrice : null,
                     $place
                 );
-                $floorError = \App\Services\MarketPrice::floorError($sku, (float) $unitPrice);
+                $unitPrice = (float) $unitPrice;
+                $minBale = \App\Services\SalesRevenueService::minBalePrice();
+                // Hard floor (Round 7): adjustable min_bale_price, default 350.
+                if ($unitPrice + 0.001 < $minBale) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Price cannot be below the minimum of KES '.number_format($minBale, 0)
+                            .' per bale (adjustable in settings).',
+                    ], 422);
+                }
+                $floorError = \App\Services\MarketPrice::floorError($sku, $unitPrice);
                 if ($floorError) {
                     DB::rollBack();
 
@@ -544,6 +556,9 @@ class OrderController extends Controller
                 }
                 $overridden = isset($item['unit_price']) && $listPrice !== null
                     && $this->moneyDiffers($item['unit_price'], $listPrice);
+                $copSvc = app(\App\Services\CopService::class);
+                $netQty = (float) $item['qty'] - (float) $qtyReturned;
+                $copMeta = $copSvc->lineProfit($netQty, $unitPrice, $copSvc->copForSku((string) $item['sku_id']));
 
                 $orderItem = $order->items()->create([
                     'sku_id' => $item['sku_id'],
@@ -552,6 +567,9 @@ class OrderController extends Controller
                     'unit_price' => $unitPrice,
                     'unit_price_overridden' => $overridden,
                     'override_reason' => $overridden ? ($item['override_reason'] ?? null) : null,
+                    'cop_per_bale' => $copMeta['cop_per_bale'] ?? null,
+                    'gross_profit' => $copMeta['gross_profit'] ?? null,
+                    'below_min_price' => (bool) ($copMeta['below_min_price'] ?? false),
                     'created_by' => Auth::id(),
                     'updated_by' => Auth::id(),
                 ]);
