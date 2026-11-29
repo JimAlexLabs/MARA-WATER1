@@ -228,7 +228,7 @@ class ApplyRound7Confirms extends Command
             'expiry_date' => '2027-11-27',
             'planned_qty' => 3,
             'actual_qty' => 3,
-            'status' => 'completed',
+            'status' => 'closed',
             'opened_by' => $adminId,
             'closed_by' => $adminId,
             'created_by' => $adminId,
