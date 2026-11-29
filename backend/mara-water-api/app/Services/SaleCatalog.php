@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Sku;
 
 /**
- * Bottled sales are 0.5L, 1L and 1.5L.
- * 5L, 10L and 20L are customer refills and stay off the sales lists.
+ * Bottled / PET sellable finished goods: 0.5L, 1L, 1.5L, 5L, 10L, 20L.
+ * Customer-owned REFILL jerricans stay off the sales catalog (Refills page).
  */
 class SaleCatalog
 {
@@ -15,15 +15,22 @@ class SaleCatalog
         if (! $sku || $sku->isRefill()) {
             return false;
         }
+        $code = strtoupper(trim((string) $sku->code));
+        if (str_contains($code, 'CUSTOM')) {
+            // Premium Custom 0.5L is operational stock alias — allow.
+            if ($code !== 'PREM-CUSTOM-0.5L') {
+                return false;
+            }
+        }
         $size = round((float) $sku->size_liters, 2);
 
-        return in_array($size, [0.5, 1.0, 1.5], true);
+        return in_array($size, [0.5, 1.0, 1.5, 5.0, 10.0, 20.0], true);
     }
 
-    /** "5", "10" or "20" when this line belongs on the refill tally. */
+    /** "5", "10" or "20" when this line belongs on the refill tally (REFILL brand only). */
     public static function refillSize(?Sku $sku): ?string
     {
-        if (! $sku) {
+        if (! $sku || ! $sku->isRefill()) {
             return null;
         }
         $size = round((float) $sku->size_liters, 2);

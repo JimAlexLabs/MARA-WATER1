@@ -303,7 +303,7 @@ class AccountsPositionService
             'debts' => $debtTotal,
             'cash_outside_account' => $cashOutside,
             'revenue' => $volume['revenue'],
-            'note' => '0.5L, 1L and 1.5L bales only, at 360 / 360 / 370. Refills and Premium Custom are left out. Total sales is the figure every dashboard shows.',
+            'note' => 'Bottled / PET bales (0.5L–20L) at size floors; hard minimum KES 350. REFILL jerricans left out. Total sales is the figure every dashboard shows.',
         ];
     }
 
@@ -390,7 +390,7 @@ class AccountsPositionService
         foreach ($sales['lines'] as $line) {
             $add('', 'Sales', $line['name'].' — '.$line['bales'].' bales × '.$line['price'], (float) $line['amount'], 'Bottled sales only, at the floor price. Refills and Premium Custom are not in this line.', 'Bales × price');
         }
-        $add('', 'Sales', 'Total sales, bales × price', (float) $sales['total_sales'], '0.5L, 1L and 1.5L only. This is the sales figure used on the accounts.', 'Computed');
+        $add('', 'Sales', 'Total sales, bales × price', (float) $sales['total_sales'], 'Bottled / PET 0.5L–20L. This is the sales figure used on the accounts.', 'Computed');
         $add('', 'Sales', 'Dashboard revenue, after debts', (float) $sales['revenue'], 'Total sales minus open debt sales. This is the revenue figure that should match the dashboards.', 'Computed');
         $add('', 'Sales', 'Hit the paybill', (float) $sales['hit_paybill'], 'Customer money paid into the utility account. Derrick and Diana capital is not in this figure.', 'Statement');
         $add('', 'Sales', 'Did not hit the paybill', (float) $sales['did_not_hit_paybill'], 'Total sales minus what hit the paybill.', 'Computed');

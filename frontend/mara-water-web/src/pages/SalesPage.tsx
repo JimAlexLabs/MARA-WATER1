@@ -76,13 +76,14 @@ interface Sku {
   brand?: string | null;
 }
 
-/** Sales list and the sale form only offer 0.5L, 1L and 1.5L. */
+/** Finished-goods PET / bottled sales: 0.5L–20L. REFILL jerricans stay off this form. */
 const isBottleSale = (s: Pick<Sku, 'code' | 'brand' | 'size_liters'>) => {
   const brand = (s.brand || '').toUpperCase();
   const code = (s.code || '').toUpperCase();
   if (brand === 'REFILL' || code.startsWith('REFILL')) return false;
+  if (/CUSTOM/i.test(code) && code !== 'PREM-CUSTOM-0.5L') return false;
   const size = Math.round(Number(s.size_liters) * 100) / 100;
-  return size === 0.5 || size === 1 || size === 1.5;
+  return size === 0.5 || size === 1 || size === 1.5 || size === 5 || size === 10 || size === 20;
 };
 
 /** Customer-owned 5L / 10L / 20L jerrican fill — revenue only, not MARA stock. */
@@ -545,15 +546,15 @@ const SalesPage: React.FC = () => {
   // used both to pre-fill the input and to tell whether it's been overridden.
   const listPriceFor = (skuId: string) => priceListPrices[skuId] || '';
 
-  // Masara and Nyatike are KES 10 under the list. Floor is 360 / 360 / 370.
+  // Masara and Nyatike are KES 10 under the list. Hard floor = min bale price (default 350).
   const marketPriceFor = (skuId: string, place: string) => {
     const list = listPriceFor(skuId);
     const sku = skus.find((s) => s.id === skuId);
-    if (!list || !sku || !isBottleSale(sku) || /CUSTOM/i.test(sku.code || '')) return list;
+    if (!list || !sku || !isBottleSale(sku)) return list;
+    if (/CUSTOM/i.test(sku.code || '') && (sku.code || '').toUpperCase() !== 'PREM-CUSTOM-0.5L') return list;
     const base = parseFloat(list);
     if (Number.isNaN(base)) return list;
-    const size = Math.round(Number(sku.size_liters) * 100) / 100;
-    const floor = size === 1.5 ? 370 : 360;
+    const floor = 350;
     const discount = /masara|nyatike/i.test(place) ? 10 : 0;
     return String(Math.max(floor, base - discount));
   };
@@ -865,7 +866,7 @@ const SalesPage: React.FC = () => {
         </div>
       </div>
       <p className="text-xs text-gray-500 dark:text-gray-400 -mt-2">
-        {volumeSales?.note || '0.5L, 1L and 1.5L only at 360 / 360 / 370. Refills stay on the refill section. Same total sales figure as the main dashboard and Planning → Accounts.'}
+        {volumeSales?.note || 'Bottled / PET bales (0.5L–20L). Hard minimum KES 350/bale — below that is flagged. Customer REFILL jerricans stay on Refills.'}
         {volumeSales?.open_debts != null ? ` Open debts KES ${Number(volumeSales.open_debts).toLocaleString()}.` : ''}
       </p>
 

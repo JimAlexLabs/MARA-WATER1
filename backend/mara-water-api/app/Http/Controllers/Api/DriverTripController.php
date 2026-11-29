@@ -416,7 +416,7 @@ class DriverTripController extends Controller
             if (! \App\Services\SaleCatalog::isBottled($lineSku)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Sales are 0.5L, 1L and 1.5L only. 5L, 10L and 20L refills are recorded under Production → Refills.',
+                    'message' => 'Only bottled / PET finished goods can be sold here (0.5L–20L Premium). Customer REFILL jerricans go on the Refills page.',
                 ], 422);
             }
             $floorError = \App\Services\MarketPrice::floorError($lineSku, (float) ($line['unit_price'] ?? 0));
@@ -1415,12 +1415,13 @@ class DriverTripController extends Controller
         $prices = \App\Models\PriceListItem::whereHas('priceList', fn ($q) => $q->where('is_default', true))
             ->pluck('unit_price', 'sku_id');
 
-        $allowedSizes = [0.5, 1.0, 1.5];
+        // Premium PET finished goods including 5L / 10L / 20L from Round 7.
+        $allowedSizes = [0.5, 1.0, 1.5, 5.0, 10.0, 20.0];
         $skus = Sku::where('active', true)
             ->whereNull('deleted_at')
             ->where(function ($q) {
                 // Premium / Platinum / Grace only — Mara Water merged into Premium.
-                // 5L, 10L and 20L are refills, not a sale SKU.
+                // REFILL brand is excluded below via SaleCatalog / code check.
                 $q->whereIn('brand', ['Premium', 'Platinum', 'Grace'])
                     ->orWhereNull('brand');
             })
@@ -1429,6 +1430,9 @@ class DriverTripController extends Controller
             ->orderBy('name')
             ->get()
             ->filter(function ($sku) use ($allowedSizes) {
+                if ($sku->isRefill()) {
+                    return false;
+                }
                 $size = round((float) $sku->size_liters, 2);
                 if (!in_array($size, $allowedSizes, true)) {
                     return false;

@@ -54,7 +54,7 @@ class OrderController extends Controller
             $query->orderBy($sortBy, $sortOrder);
 
             // Pagination
-            // 5L, 10L and 20L are refills, not sales.
+            // REFILL brand 5/10/20 are jerrican fills; Premium PET 5/10/20 are finished-goods sales.
             $query->whereHas('items', function ($q) {
                 $q->whereNull('deleted_at')->whereHas('sku', function ($s) {
                     $s->where(function ($size) {
@@ -522,7 +522,7 @@ class OrderController extends Controller
 
                     return response()->json([
                         'success' => false,
-                        'message' => 'Sales are 0.5L, 1L and 1.5L only. 5L, 10L and 20L refills are recorded under Production → Refills.',
+                        'message' => 'Only bottled / PET finished goods can be sold here (0.5L–20L Premium). Customer REFILL jerricans go on the Refills page.',
                     ], 422);
                 }
                 $qtyReturned = $item['qty_returned'] ?? 0;
@@ -1509,7 +1509,7 @@ class OrderController extends Controller
                         'bales' => $volume['bales'],
                         'lines' => $volume['lines'],
                         'open_debts' => round($debts, 2),
-                        'note' => '0.5L, 1L and 1.5L only at 360 / 360 / 370. Refills and Premium Custom are left out.',
+                        'note' => 'Bottled / PET bales (0.5L–20L) at size floors; hard minimum KES '.(\App\Services\SalesRevenueService::minBalePrice()).'. REFILL jerricans stay on Refills.',
                     ]
                 ]
             ]);

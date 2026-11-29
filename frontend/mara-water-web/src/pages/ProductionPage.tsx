@@ -1201,7 +1201,7 @@ const ProductionPage: React.FC = () => {
                   ))}
                 </select>
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  Refills (5L / 10L / 20L) are not produced here and are not sales. Log them on the Refills tab. The customer owns the jerrican.
+                  Produce Premium PET here including 5L / 10L / 20L. Customer-owned REFILL jerricans are not produced — log those on the Refills tab.
                 </p>
               </div>
               <div>

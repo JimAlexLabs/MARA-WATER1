@@ -5,33 +5,29 @@ namespace App\Services;
 use App\Models\Sku;
 
 /**
- * Standard bale prices, with Masara and Nyatike KES 10 lower.
- * Nothing in those three sizes sells under the floor.
+ * List prices with Masara / Nyatike −10.
+ * Hard floor is the adjustable min_bale_price setting (default 350).
+ * Size guide floors (360/360/370/350…) are for revenue reporting only — sales
+ * at or above min_bale_price are allowed; below that is rejected / flagged.
  */
 class MarketPrice
 {
-    /** @var array<string,float> */
-    private const STANDARD = [
-        '0.50' => 370.0,
-        '1.00' => 370.0,
-        '1.50' => 380.0,
-    ];
-
-    /** @var array<string,float> */
-    private const FLOOR = [
-        '0.50' => 360.0,
-        '1.00' => 360.0,
-        '1.50' => 370.0,
-    ];
+    public static function minFloor(): float
+    {
+        return SalesRevenueService::minBalePrice();
+    }
 
     public static function sizeKey(?Sku $sku): ?string
     {
-        if (! $sku || $sku->isRefill() || stripos((string) $sku->code, 'CUSTOM') !== false) {
+        if (! $sku || $sku->isRefill() || (stripos((string) $sku->code, 'CUSTOM') !== false
+            && strtoupper((string) $sku->code) !== 'PREM-CUSTOM-0.5L')) {
             return null;
         }
-        $key = number_format(round((float) $sku->size_liters, 2), 2, '.', '');
+        if (! SaleCatalog::isBottled($sku)) {
+            return null;
+        }
 
-        return isset(self::FLOOR[$key]) ? $key : null;
+        return number_format(round((float) $sku->size_liters, 2), 2, '.', '');
     }
 
     public static function isDiscountMarket(?string $place): bool
@@ -42,7 +38,7 @@ class MarketPrice
     }
 
     /**
-     * List price, minus 10 in Masara / Nyatike, never under the floor.
+     * List price, minus 10 in Masara / Nyatike, never under min_bale_price.
      */
     public static function adjust(?Sku $sku, ?float $listPrice, ?string $place): ?float
     {
@@ -58,18 +54,18 @@ class MarketPrice
             $price -= 10;
         }
 
-        return max(self::FLOOR[$key], $price);
+        return max(self::minFloor(), $price);
     }
 
     public static function floorError(?Sku $sku, float $price): ?string
     {
-        $key = self::sizeKey($sku);
-        if ($key === null) {
+        if (! SaleCatalog::isBottled($sku)) {
             return null;
         }
-        $floor = self::FLOOR[$key];
+        $floor = self::minFloor();
         if ($price + 0.001 < $floor) {
-            return '0.5L and 1L cannot be below KES 360. 1.5L cannot be below KES 370.';
+            return 'Price cannot be below the minimum of KES '.number_format($floor, 0)
+                .' per bale (adjustable in settings).';
         }
 
         return null;

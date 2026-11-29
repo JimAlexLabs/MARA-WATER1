@@ -351,8 +351,8 @@ class BatchController extends Controller
                 })
                 ->filter(function ($row) {
                     $code = strtoupper((string) ($row['sku_code'] ?? ''));
-                    $size = round((float) ($row['size_liters'] ?? 0), 2);
-                    if (str_starts_with($code, 'REFILL') || $code === 'PREM-5L' || abs($size - 5) < 0.011) {
+                    // Exclude customer REFILL tallies only — PET 5/10/20 are finished goods.
+                    if (str_starts_with($code, 'REFILL')) {
                         return false;
                     }
 
@@ -400,7 +400,7 @@ class BatchController extends Controller
                 'unsold' => collect(app(\App\Services\FinishedGoodsService::class)->balances())
                     ->reject(function ($row) {
                         $code = strtoupper((string) ($row['sku_code'] ?? ''));
-                        return $code === 'PREM-5L' || str_starts_with($code, 'REFILL');
+                        return str_starts_with($code, 'REFILL');
                     })
                     ->values(),
                 'produced_totals' => [
