@@ -68,7 +68,7 @@ class ApplyRound7InventoryReceipts extends Command
                 );
                 $stock->update(['qty' => (float) $stock->qty + $qty]);
                 StockMove::create([
-                    'move_type' => 'receipt',
+                    'move_type' => 'grn',
                     'item_type' => 'material',
                     'material_id' => $mat->id,
                     'warehouse_to_id' => $wh,
@@ -92,7 +92,7 @@ class ApplyRound7InventoryReceipts extends Command
                 );
                 $stock->update(['qty' => (float) $stock->qty + $c['qty']]);
                 StockMove::create([
-                    'move_type' => 'receipt',
+                    'move_type' => 'grn',
                     'item_type' => 'material',
                     'material_id' => $mat->id,
                     'warehouse_to_id' => $wh,

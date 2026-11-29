@@ -74,16 +74,16 @@ class CopService
         // Fallback materials-ish estimate by size.
         $size = round((float) $sku->size_liters, 2);
         $defaults = [
-            0.5 => 180.0,
-            1.0 => 200.0,
-            1.5 => 220.0,
-            5.0 => 250.0,
-            10.0 => 280.0,
-            20.0 => 320.0,
+            ['k' => 0.5, 'v' => 180.0],
+            ['k' => 1.0, 'v' => 200.0],
+            ['k' => 1.5, 'v' => 220.0],
+            ['k' => 5.0, 'v' => 250.0],
+            ['k' => 10.0, 'v' => 280.0],
+            ['k' => 20.0, 'v' => 320.0],
         ];
-        foreach ($defaults as $k => $v) {
-            if (abs($k - $size) < 0.011) {
-                return $v;
+        foreach ($defaults as $row) {
+            if (abs($row['k'] - $size) < 0.011) {
+                return $row['v'];
             }
         }
 

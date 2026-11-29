@@ -257,7 +257,7 @@ class DebtTicketController extends Controller
                     ]);
                 }
                 $move = StockMove::create([
-                    'move_type' => 'compensation',
+                    'move_type' => 'adjust',
                     'item_type' => 'sku',
                     'sku_id' => $skuId,
                     'warehouse_from_id' => $warehouseId,

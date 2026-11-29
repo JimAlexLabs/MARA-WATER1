@@ -25,6 +25,7 @@ class AuditLogger
                 ]),
                 'ip' => Request::ip(),
                 'user_agent' => substr((string) Request::userAgent(), 0, 500),
+                'created_at' => now(),
             ]);
         } catch (\Throwable $e) {
             \Log::warning('AuditLogger failed', ['error' => $e->getMessage()]);

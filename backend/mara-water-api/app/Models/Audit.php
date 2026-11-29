@@ -10,6 +10,8 @@ class Audit extends Model
 {
     use HasFactory, HasUuids;
 
+    public $timestamps = false;
+
     protected $fillable = [
         'user_id',
         'action',
@@ -19,13 +21,13 @@ class Audit extends Model
         'meta_json',
         'ip',
         'user_agent',
+        'created_at',
     ];
 
     protected $casts = [
         'diff_json' => 'array',
         'meta_json' => 'array',
         'created_at' => 'datetime',
-        'updated_at' => 'datetime',
     ];
 
     /**
