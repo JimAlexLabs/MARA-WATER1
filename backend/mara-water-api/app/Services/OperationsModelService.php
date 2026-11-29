@@ -602,29 +602,28 @@ class OperationsModelService
         $accountBalance = round((float) ($rows[0]['balance'] ?? 0), 2);
 
         // Round 7 DOTE live feeds — no manual override.
+        // petty_cash_entries uses amount_in / amount_out (not amount/category/notes).
+        $nairobi = now('Africa/Nairobi');
         $fuelMonth = (float) \App\Models\FuelLog::query()
-            ->whereYear('date', now('Africa/Nairobi')->year)
-            ->whereMonth('date', now('Africa/Nairobi')->month)
+            ->whereYear('date', $nairobi->year)
+            ->whereMonth('date', $nairobi->month)
             ->sum('cost');
         $pettyMonth = 0.0;
         $tokenMonth = 0.0;
         if (\Illuminate\Support\Facades\Schema::hasTable('petty_cash_entries')) {
-            $pettyMonth = (float) \App\Models\PettyCashEntry::query()
-                ->whereYear('entry_date', now('Africa/Nairobi')->year)
-                ->whereMonth('entry_date', now('Africa/Nairobi')->month)
-                ->sum('amount');
-            try {
-                $tokenMonth = (float) \App\Models\PettyCashEntry::query()
-                    ->whereYear('entry_date', now('Africa/Nairobi')->year)
-                    ->whereMonth('entry_date', now('Africa/Nairobi')->month)
-                    ->where(function ($q) {
-                        $q->where('category', 'like', '%token%')
-                            ->orWhere('notes', 'like', '%token%');
-                    })
-                    ->sum('amount');
-            } catch (\Throwable $e) {
-                $tokenMonth = 0;
-            }
+            $pettyBase = \App\Models\PettyCashEntry::query()
+                ->whereYear('entry_date', $nairobi->year)
+                ->whereMonth('entry_date', $nairobi->month);
+            $pettyMonth = (float) (clone $pettyBase)
+                ->where('description', 'not like', '%token%')
+                ->whereDoesntHave('account', fn ($account) => $account->where('code', '5460'))
+                ->sum('amount_out');
+            $tokenMonth = (float) (clone $pettyBase)
+                ->where(function ($q) {
+                    $q->where('description', 'like', '%token%')
+                        ->orWhereHas('account', fn ($account) => $account->where('code', '5460'));
+                })
+                ->sum('amount_out');
         }
 
         return [

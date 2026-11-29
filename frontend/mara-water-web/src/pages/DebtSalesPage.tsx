@@ -70,11 +70,11 @@ const DebtSalesPage: React.FC = () => {
 
   useEffect(() => {
     load();
-    api.get('/inventory/skus').then((res) => {
+    api.get('/production/skus').then((res) => {
       const list = res.data.data || res.data || [];
       setSkus(Array.isArray(list) ? list : []);
     }).catch(() => {
-      api.get('/skus').then((res) => setSkus(res.data.data || [])).catch(() => {});
+      api.get('/operations/skus').then((res) => setSkus(res.data.data || [])).catch(() => {});
     });
   }, []);
 
