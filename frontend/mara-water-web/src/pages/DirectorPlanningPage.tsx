@@ -123,12 +123,11 @@ const Table: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const TABS = [
   { id: 'accounts', label: 'Accounts' },
-  { id: 'assumptions', label: 'Assumptions' },
+  { id: 'assumptions', label: 'Facts' },
   { id: 'cost', label: 'Cost Build' },
   { id: 'margins', label: 'SKU Margins' },
   { id: 'trip', label: 'Trip P&L' },
   { id: 'split', label: 'Profit Split' },
-  { id: 'funding', label: 'Funding & Startup' },
 ] as const;
 type TabId = typeof TABS[number]['id'];
 
@@ -234,7 +233,7 @@ const DirectorPlanningPage: React.FC = () => {
   const fund = c.funding;
   const sums = (k: string) => PARTNERS.reduce((s, p) => s + Number(getPath(draft, ['profit_split', k, p]) || 0), 0);
 
-  /* ───────────────────────── Assumptions ───────────────────────── */
+  /* ───────────────────────── Facts (was Assumptions) ───────────────────────── */
   const live = snap.live;
   const liveFacts = live ? (
     <section className="mara-panel p-4 space-y-2 border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/40 dark:bg-emerald-950/20">
@@ -799,7 +798,6 @@ const DirectorPlanningPage: React.FC = () => {
       {tab === 'margins' && marginsTab}
       {tab === 'trip' && tripTab}
       {tab === 'split' && splitTab}
-      {tab === 'funding' && fundingTab}
     </PageShell>
   );
 };

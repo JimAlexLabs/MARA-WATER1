@@ -77,6 +77,7 @@ class WaterTestController extends Controller
                 'recorded_at' => 'required|date',
                 'ph' => 'nullable|numeric|between:0,14',
                 'tds' => 'nullable|numeric|min:0',
+                'baseline_tds' => 'nullable|numeric|min:0',
                 'chlorine' => 'nullable|numeric|min:0',
                 'unit_notes' => 'nullable|string|max:1000',
                 'location_text' => 'nullable|string|max:255',
@@ -108,6 +109,7 @@ class WaterTestController extends Controller
                 'recorded_at' => $request->recorded_at,
                 'ph' => $request->ph,
                 'tds' => $request->tds,
+                'baseline_tds' => $request->baseline_tds ?? $request->tds,
                 'chlorine' => $request->chlorine,
                 'unit_notes' => $request->unit_notes,
                 'location_text' => $request->location_text,
@@ -412,16 +414,20 @@ class WaterTestController extends Controller
             }
         }
 
-        // Chlorine (free residual, mg/L -- see docblock above)
+        // Chlorine (free residual, mg/L). Target from settings (default 0.200).
+        $settings = \App\Models\Setting::allAsMap();
+        $clMax = (float) ($settings['qa_chlorine_max_mg_l'] ?? 2.0);
+        $clTarget = (float) ($settings['qa_chlorine_target_mg_l'] ?? 0.200);
         if ($request->has('chlorine') && $request->chlorine !== null) {
-            $chlorine = $request->chlorine;
-            if ($chlorine > 2.0) {
-                $failedChecks['chlorine'] = "Free chlorine residual {$chlorine} mg/L exceeds the 2.0 mg/L safety ceiling";
+            $chlorine = (float) $request->chlorine;
+            if ($chlorine > $clMax) {
+                $failedChecks['chlorine'] = "Free chlorine residual {$chlorine} mg/L exceeds the {$clMax} mg/L safety ceiling (target {$clTarget})";
             }
         }
 
         return [
             'status' => empty($failedChecks) ? 'pass' : 'fail',
+            'chlorine_target_mg_l' => $clTarget,
             'failed_checks' => $failedChecks,
         ];
     }

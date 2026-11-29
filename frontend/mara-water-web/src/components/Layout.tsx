@@ -203,6 +203,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       description: 'Packaging runs and production batches'
     },
     {
+      name: 'Refills',
+      href: '/refills',
+      icon: Droplets,
+      description: 'Admin-only refill tallies (from 27 Nov)'
+    },
+    {
       name: 'Pricing',
       href: '/pricing',
       icon: Tag,
@@ -219,6 +225,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       href: '/sales', 
       icon: Truck,
       description: 'Orders, deliveries, and customer management'
+    },
+    {
+      name: 'Debt Sales',
+      href: '/debts',
+      icon: Truck,
+      description: 'Debt tickets, partial payments, clearance'
     },
     { 
       name: 'Finance', 
@@ -287,7 +299,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   // on each route) -- Sales/Field Work (Round 4 Phase 9) are also
   // access_tier='driver', so they get this same set.
   const tier = user?.role?.access_tier;
-  const DIRECTOR_ONLY = ['/users', '/settings', '/operations', '/operations/planning'];
+  const DIRECTOR_ONLY = ['/users', '/settings', '/operations', '/operations/planning', '/refills'];
   const MANAGER_LOCK_NAV: Record<string, ManagerLockKey> = {
     '/dashboard': 'dashboard',
     '/analytics': 'analytics',

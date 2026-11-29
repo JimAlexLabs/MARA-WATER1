@@ -111,7 +111,8 @@ const ALL_TABS = [
   { id: 'attendance', name: 'Attendance', icon: Clock },
   { id: 'payroll', name: 'Payroll', icon: DollarSign },
   { id: 'production-wages', name: 'Production wages', icon: Users },
-  { id: 'profit', name: 'Profit', icon: TrendingUp },
+  // Round 7: Profit uses live /finance/profit-summary (director + unlock only).
+  { id: 'profit', name: 'Profit (live)', icon: TrendingUp },
   { id: 'loans', name: 'Loans & Advances', icon: Users },
   { id: 'templates', name: 'Salary Templates', icon: Edit },
 ];

@@ -105,6 +105,26 @@ class BatchController extends Controller
                     'message' => 'Refills are not produced into stock. Log them as sales only — the customer owns the jerrican.',
                 ], 422);
             }
+
+            // Round 7 QA: production day needs a water test with pH + baseline TDS.
+            $requireQa = (bool) (\App\Models\Setting::allAsMap()['qa_require_daily_for_production'] ?? true);
+            if ($requireQa) {
+                $qa = \App\Models\WaterTest::whereNull('deleted_at')
+                    ->whereDate('recorded_at', $request->manufacture_date)
+                    ->whereNotNull('ph')
+                    ->where(function ($q) {
+                        $q->whereNotNull('baseline_tds')->orWhereNotNull('tds');
+                    })
+                    ->exists();
+                if (!$qa) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'QA required: record pH and baseline TDS for '.$request->manufacture_date.' before logging production.',
+                        'qa_missing' => true,
+                    ], 422);
+                }
+            }
+
             $expiryDate = $request->expiry_date
                 ?: Carbon::parse($request->manufacture_date)
                     ->addDays((int) ($sku->expiry_days ?: 365))

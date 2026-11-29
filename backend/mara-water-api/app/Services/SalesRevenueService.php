@@ -209,28 +209,31 @@ class SalesRevenueService
             WHEN {$skuAlias}.size_liters BETWEEN 0.45 AND 0.55 THEN 360
             WHEN {$skuAlias}.size_liters BETWEEN 0.95 AND 1.05 THEN 360
             WHEN {$skuAlias}.size_liters BETWEEN 1.45 AND 1.55 THEN 370
+            WHEN {$skuAlias}.size_liters BETWEEN 4.5 AND 5.5 THEN 350
+            WHEN {$skuAlias}.size_liters BETWEEN 9.5 AND 10.5 THEN 350
+            WHEN {$skuAlias}.size_liters BETWEEN 19.5 AND 20.5 THEN 350
             ELSE 0
         END)";
     }
 
-    /** Floor bale price for a bottled SKU, or 0 if it is not 0.5 / 1 / 1.5. */
+    /** Floor bale price for a bottled SKU (incl. PET 5/10/20), or 0 if not bottled. */
     public static function floorPriceForSku(?\App\Models\Sku $sku): float
     {
         if (! $sku) {
             return 0.0;
         }
         $size = (float) $sku->size_liters;
-        if ($size >= 0.45 && $size <= 0.55) {
-            return 360.0;
-        }
-        if ($size >= 0.95 && $size <= 1.05) {
-            return 360.0;
-        }
-        if ($size >= 1.45 && $size <= 1.55) {
-            return 370.0;
+        $ok = ($size >= 0.45 && $size <= 0.55)
+            || ($size >= 0.95 && $size <= 1.05)
+            || ($size >= 1.45 && $size <= 1.55)
+            || ($size >= 4.5 && $size <= 5.5)
+            || ($size >= 9.5 && $size <= 10.5)
+            || ($size >= 19.5 && $size <= 20.5);
+        if (! $ok) {
+            return 0.0;
         }
 
-        return 0.0;
+        return self::floorPriceForSize($size);
     }
 
     public static function bottledOrderRevenueSql(string $orderAlias = 'orders'): string
@@ -254,14 +257,66 @@ class SalesRevenueService
 
     public static function bottledSkuSql(string $alias): string
     {
+        // Round 7: include PET 5L / 10L / 20L alongside 0.5 / 1 / 1.5.
         return "(
             ({$alias}.size_liters BETWEEN 0.45 AND 0.55
               OR {$alias}.size_liters BETWEEN 0.95 AND 1.05
-              OR {$alias}.size_liters BETWEEN 1.45 AND 1.55)
+              OR {$alias}.size_liters BETWEEN 1.45 AND 1.55
+              OR {$alias}.size_liters BETWEEN 4.5 AND 5.5
+              OR {$alias}.size_liters BETWEEN 9.5 AND 10.5
+              OR {$alias}.size_liters BETWEEN 19.5 AND 20.5)
             AND ({$alias}.brand IS NULL OR {$alias}.brand NOT LIKE '%Refill%')
             AND {$alias}.code NOT LIKE 'REFILL%'
             AND {$alias}.code NOT LIKE '%CUSTOM%'
         )";
+    }
+
+    public static function floorPriceForSize(float $size): float
+    {
+        $map = \App\Models\Setting::allAsMap()['floor_prices_by_size'] ?? [];
+        foreach ([
+            [0.5, '0.5'],
+            [1.0, '1'],
+            [1.5, '1.5'],
+            [5.0, '5'],
+            [10.0, '10'],
+            [20.0, '20'],
+        ] as [$match, $key]) {
+            if (abs($size - $match) < 0.11 && isset($map[$key])) {
+                return (float) $map[$key];
+            }
+        }
+        if ($size >= 1.45 && $size <= 1.55) {
+            return 370.0;
+        }
+        if ($size >= 4.5) {
+            return (float) (\App\Models\Setting::allAsMap()['min_bale_price'] ?? 350);
+        }
+
+        return 360.0;
+    }
+
+    public static function minBalePrice(): float
+    {
+        return (float) (\App\Models\Setting::allAsMap()['min_bale_price'] ?? 350);
+    }
+
+    public static function openDebtBalance(): float
+    {
+        $legacy = (float) \App\Models\Debt::query()
+            ->whereNull('deleted_at')
+            ->whereNull('archived_at')
+            ->where('balance', '>', 0)
+            ->sum('balance');
+        $tickets = 0.0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('debt_tickets')) {
+            $tickets = (float) \App\Models\DebtTicket::query()
+                ->whereNull('deleted_at')
+                ->whereIn('status', ['open', 'partial'])
+                ->sum('balance');
+        }
+
+        return round($legacy + $tickets, 2);
     }
 
     /**
@@ -301,7 +356,7 @@ class SalesRevenueService
         foreach ($rows as $row) {
             $qty = (float) $row->bales;
             $size = (float) $row->size_liters;
-            $price = $size >= 1.45 && $size <= 1.55 ? 370.0 : 360.0;
+            $price = self::floorPriceForSize($size);
             $value = round($qty * $price, 2);
             $lines[] = [
                 'code' => $row->code,
@@ -329,10 +384,7 @@ class SalesRevenueService
         $volume = $this->bottledVolumeSales();
         $debts = $openDebts;
         if ($debts === null) {
-            $debts = (float) \App\Models\Debt::query()
-                ->whereNull('deleted_at')
-                ->where('balance', '>', 0)
-                ->sum('balance');
+            $debts = self::openDebtBalance();
         }
         $debts = round($debts, 2);
         $revenue = round(max(0, $volume['total'] - $debts), 2);

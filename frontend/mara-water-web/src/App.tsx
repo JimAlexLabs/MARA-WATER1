@@ -29,6 +29,8 @@ const QAPage = lazy(() => import('./pages/QAPage'));
 const ProductionPage = lazy(() => import('./pages/ProductionPage'));
 const InventoryPage = lazy(() => import('./pages/InventoryPage'));
 const SalesPage = lazy(() => import('./pages/SalesPage'));
+const DebtSalesPage = lazy(() => import('./pages/DebtSalesPage'));
+const RefillsPage = lazy(() => import('./pages/RefillsPage'));
 const CustomerDetailPage = lazy(() => import('./pages/CustomerDetailPage'));
 const FinancePage = lazy(() => import('./pages/FinancePage'));
 const MpesaPaymentsPage = lazy(() => import('./pages/MpesaPaymentsPage'));
@@ -279,6 +281,22 @@ function App() {
               <ProtectedRoute tiers={['manager', 'director']}>
                 <Layout>
                   <SalesPage />
+                </Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/debts" element={
+              <ProtectedRoute tiers={['manager', 'director']}>
+                <Layout>
+                  <DebtSalesPage />
+                </Layout>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/refills" element={
+              <ProtectedRoute tiers={['director']}>
+                <Layout>
+                  <RefillsPage />
                 </Layout>
               </ProtectedRoute>
             } />

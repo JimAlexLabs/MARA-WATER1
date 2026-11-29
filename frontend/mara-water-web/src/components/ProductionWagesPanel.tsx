@@ -160,7 +160,7 @@ const ProductionWagesPanel: React.FC = () => {
 
       <p className="text-xs text-gray-500">
         Rates come from Operations / Planning (KES per bottle × bottles per bale). A later rate change does not rewrite days already saved.
-        Monthly payable is the piece-rate total, capped at each lady&apos;s salary (default KES 10,000). Change the cap on her row.
+        Round 7: pay = bales × KES 12 (auto). Cap is off. Day totals must match Production for that day.
       </p>
 
       {loading && <p className="text-sm text-gray-500">Loading…</p>}

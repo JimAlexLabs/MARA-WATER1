@@ -39,6 +39,8 @@ use App\Http\Controllers\Api\SkuController;
 use App\Http\Controllers\Api\ChartOfAccountController;
 use App\Http\Controllers\Api\PettyCashController;
 use App\Http\Controllers\Api\DebtorLedgerController;
+use App\Http\Controllers\Api\DebtTicketController;
+use App\Http\Controllers\Api\CopController;
 use App\Http\Controllers\Api\SupplierLedgerController;
 use App\Http\Controllers\Api\CostingController;
 use App\Http\Controllers\Api\FinanceController;
@@ -475,6 +477,20 @@ Route::prefix('v1')->group(function () {
             Route::get('/debtors/{customerId}/open-debts', [DebtorLedgerController::class, 'openDebts']);
             Route::post('/debtors/ledger', [DebtorLedgerController::class, 'store']);
             Route::post('/debtors/debts/{debtId}/pay', [DebtorLedgerController::class, 'recordPayment']);
+
+            // Round 7: Debt Sales tickets (separate from Sales Report).
+            Route::get('/debt-tickets/summary', [DebtTicketController::class, 'openBalanceSummary']);
+            Route::post('/debt-tickets/compensation', [DebtTicketController::class, 'recordCompensation']);
+            Route::get('/debt-tickets', [DebtTicketController::class, 'index']);
+            Route::post('/debt-tickets', [DebtTicketController::class, 'store']);
+            Route::get('/debt-tickets/{id}', [DebtTicketController::class, 'show']);
+            Route::post('/debt-tickets/{id}/pay', [DebtTicketController::class, 'recordPayment']);
+            Route::post('/debt-tickets/{id}/archive', [DebtTicketController::class, 'archive']);
+
+            // Round 7 COP (Admin/Manager).
+            Route::get('/cop', [CopController::class, 'index']);
+            Route::post('/cop/backfill', [CopController::class, 'backfill']);
+            Route::put('/cop/min-bale-price', [CopController::class, 'setMinPrice']);
 
             // Costing & P&L (Phase 9).
             Route::get('/costing/per-bottle', [CostingController::class, 'perBottleCost']);

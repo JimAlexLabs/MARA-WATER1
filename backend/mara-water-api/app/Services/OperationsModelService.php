@@ -51,18 +51,28 @@ class OperationsModelService
             'transport_per_trip' => 45000,
             'refill_revenue_pct' => 0.0317,
 
+            // Round 7 Facts (Oct–Dec): manager 18k CONFIRM; no bonuses/Finalis/Jim stipend.
             'payroll' => [
-                'accountant_manager' => 26000,
+                'accountant_manager' => 18000,
                 'driver_low' => 18000,
-                'driver_high' => 25000,
-                'sales_low' => 18000,
-                'sales_high' => 25000,
-                'finalis' => 15000,
+                'driver_high' => 18000,
+                'sales_low' => 16000,
+                'sales_high' => 16000,
+                'cleaning' => 4000,
+                'finalis' => 0,
             ],
-            // 'high' = base + bonuses (the ~25k average to plan with for the next 2 months).
-            'payroll_basis' => 'high',
-            'jim_stipend' => ['t1' => 60000, 't2' => 65000, 't3' => 70000, 't4' => 75000, 't5' => 75000],
-            'overheads' => ['fuel' => 40000, 'electricity' => 15000, 'airtime' => 3000, 'parking' => 3000, 'emergency' => 5000],
+            'payroll_basis' => 'low',
+            'jim_stipend' => ['t1' => 0, 't2' => 0, 't3' => 0, 't4' => 0, 't5' => 0],
+            'overheads' => [
+                'fuel' => 100000, // weekly 25k × 4
+                'weekly_fuel' => 25000,
+                'electricity' => 45000,
+                'airtime' => 3000,
+                'internet' => 2000,
+                'parking' => 1000,
+                'emergency' => 0,
+                'cleaning' => 4000,
+            ],
 
             'profit_split' => [
                 'phase1_one' => ['Jim' => 0.30, 'Derrick' => 0.20, 'Diana' => 0.20, 'Onroy' => 0.20, 'Company' => 0.10],
@@ -591,6 +601,32 @@ class OperationsModelService
         $rows = UtilityAccountStatement::rows();
         $accountBalance = round((float) ($rows[0]['balance'] ?? 0), 2);
 
+        // Round 7 DOTE live feeds — no manual override.
+        $fuelMonth = (float) \App\Models\FuelLog::query()
+            ->whereYear('date', now('Africa/Nairobi')->year)
+            ->whereMonth('date', now('Africa/Nairobi')->month)
+            ->sum('cost');
+        $pettyMonth = 0.0;
+        $tokenMonth = 0.0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('petty_cash_entries')) {
+            $pettyMonth = (float) \App\Models\PettyCashEntry::query()
+                ->whereYear('entry_date', now('Africa/Nairobi')->year)
+                ->whereMonth('entry_date', now('Africa/Nairobi')->month)
+                ->sum('amount');
+            try {
+                $tokenMonth = (float) \App\Models\PettyCashEntry::query()
+                    ->whereYear('entry_date', now('Africa/Nairobi')->year)
+                    ->whereMonth('entry_date', now('Africa/Nairobi')->month)
+                    ->where(function ($q) {
+                        $q->where('category', 'like', '%token%')
+                            ->orWhere('notes', 'like', '%token%');
+                    })
+                    ->sum('amount');
+            } catch (\Throwable $e) {
+                $tokenMonth = 0;
+            }
+        }
+
         return [
             'assumptions' => $a,
             'defaults' => self::defaults(),
@@ -603,8 +639,12 @@ class OperationsModelService
                 'open_debts' => $volume['debts'],
                 'revenue_after_debts' => $volume['revenue'],
                 'account_balance' => $accountBalance,
-                'prices' => '360 / 360 / 370',
-                'note' => '0.5L, 1L and 1.5L bales × floor price. Refills stay on the refill section only.',
+                'fuel_spend_month' => round($fuelMonth, 2),
+                'petty_cash_month' => round($pettyMonth, 2),
+                'token_spend_month' => round($tokenMonth, 2),
+                'bailing_on_hand' => $live,
+                'prices' => 'floor by size (settings)',
+                'note' => 'Live Facts from sales, debts, fuel logs, petty cash, tokens, baling stock. No manual adjust.',
                 'as_of' => now('Africa/Nairobi')->toDateTimeString(),
             ],
         ];

@@ -29,6 +29,9 @@ class Debt extends Model
         'expected_repayment_date',
         'principal',
         'balance',
+        'archived_at',
+        'archive_reason',
+        'debt_ticket_id',
         'created_by',
         'updated_by',
     ];
@@ -37,6 +40,7 @@ class Debt extends Model
         'principal' => 'decimal:2',
         'balance' => 'decimal:2',
         'expected_repayment_date' => 'date',
+        'archived_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',

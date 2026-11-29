@@ -15,9 +15,8 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Daily production-lady piece-rate book. Director only.
- * Pay = bales × bottles per bale × KES per bottle from Operations / Planning,
- * snapshotted on the row. Month payable is capped at the lady's salary.
+ * Round 7: Pay = bales × 12 KSH (flat per bale). Monthly cap disabled by default.
+ * Day sheet must match production batch totals (mismatch alert).
  */
 class ProductionWageController extends Controller
 {
@@ -57,10 +56,11 @@ class ProductionWageController extends Controller
                 $existing?->delete();
                 continue;
             }
-            $rate = $rates[$line['sku_id']] ?? ['bottles_per_bale' => 1, 'wage_per_bottle' => 0];
-            $bpb = $existing ? (int) $existing->bottles_per_bale : (int) $rate['bottles_per_bale'];
-            $wage = $existing ? (float) $existing->wage_per_bottle : (float) $rate['wage_per_bottle'];
-            $amount = round($bales * $bpb * $wage, 2);
+            $rate = $rates[$line['sku_id']] ?? ['bottles_per_bale' => 1, 'wage_per_bottle' => 12];
+            // Round 7: always bales × 12; store as bpb=1, wage_per_bottle=12.
+            $bpb = 1;
+            $wage = (float) (\App\Models\Setting::allAsMap()['production_wage_per_bale'] ?? 12);
+            $amount = round($bales * $wage, 2);
             if ($existing) {
                 $existing->update(['bales' => $bales, 'amount' => $amount]);
             } else {
@@ -116,9 +116,13 @@ class ProductionWageController extends Controller
             $day = $row->work_date->toDateString();
             $byLady[$id]['days'][$day] = ($byLady[$id]['days'][$day] ?? 0) + (float) $row->amount;
         }
-        $ladies = array_values(array_map(function ($row) {
+        $capEnabled = (bool) (\App\Models\Setting::allAsMap()['production_wage_cap_enabled'] ?? false);
+        $ladies = array_values(array_map(function ($row) use ($capEnabled) {
             $row['earned'] = round($row['earned'], 2);
-            $row['payable'] = round(min($row['earned'], $row['monthly_cap']), 2);
+            $row['payable'] = $capEnabled
+                ? round(min($row['earned'], $row['monthly_cap']), 2)
+                : $row['earned'];
+            $row['cap_enabled'] = $capEnabled;
             return $row;
         }, $byLady));
 
@@ -127,6 +131,8 @@ class ProductionWageController extends Controller
             'data' => [
                 'month' => $month,
                 'ladies' => $ladies,
+                'cap_enabled' => $capEnabled,
+                'wage_per_bale' => (float) (\App\Models\Setting::allAsMap()['production_wage_per_bale'] ?? 12),
                 'earned_total' => round(array_sum(array_column($ladies, 'earned')), 2),
                 'payable_total' => round(array_sum(array_column($ladies, 'payable')), 2),
             ],
@@ -277,16 +283,13 @@ class ProductionWageController extends Controller
     /** @return array<string, array{bottles_per_bale:int, wage_per_bottle:float, size:string}> */
     private function rates(OperationsModelService $model): array
     {
-        $effective = $model->effective();
+        $perBale = (float) (\App\Models\Setting::allAsMap()['production_wage_per_bale'] ?? 12);
         $out = [];
         foreach (Sku::whereNull('deleted_at')->get() as $sku) {
-            $size = $sku->sizeCode();
-            $bpb = (int) ($effective['bottles_per_bale'][$size] ?? $sku->bottlesPerBale());
-            $wage = (float) ($effective['wage_per_bottle'][$size] ?? 0);
             $out[$sku->id] = [
-                'size' => $size,
-                'bottles_per_bale' => max(1, $bpb),
-                'wage_per_bottle' => $wage,
+                'size' => $sku->sizeCode(),
+                'bottles_per_bale' => 1,
+                'wage_per_bottle' => $perBale,
             ];
         }
 
