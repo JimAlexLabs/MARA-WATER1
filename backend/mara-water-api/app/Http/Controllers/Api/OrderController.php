@@ -206,8 +206,27 @@ class OrderController extends Controller
 
             // Create order items
             $totalAmount = 0;
+            $minBale = \App\Services\SalesRevenueService::minBalePrice();
             foreach ($request->items as $item) {
-                $unitPrice = $item['unit_price'] ?? $this->getDefaultUnitPrice($item['sku_id']);
+                $sku = Sku::find($item['sku_id']);
+                if (! \App\Services\SaleCatalog::isBottled($sku)) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Only bottled / PET finished goods can be sold here (0.5L–20L Premium). Customer REFILL jerricans go on the Refills page.',
+                    ], 422);
+                }
+                $unitPrice = (float) ($item['unit_price'] ?? $this->getDefaultUnitPrice($item['sku_id']));
+                if ($unitPrice + 0.001 < $minBale) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Price cannot be below the minimum of KES '.number_format($minBale, 0)
+                            .' per bale (adjustable in settings).',
+                    ], 422);
+                }
                 $lineTotal = $item['qty'] * $unitPrice;
                 $totalAmount += $lineTotal;
 
@@ -215,6 +234,7 @@ class OrderController extends Controller
                     'sku_id' => $item['sku_id'],
                     'qty' => $item['qty'],
                     'unit_price' => $unitPrice,
+                    'below_min_price' => false,
                     'created_by' => Auth::id(),
                     'updated_by' => Auth::id(),
                 ]);
