@@ -7,7 +7,7 @@ use App\Models\Sku;
 /**
  * List prices with Masara / Nyatike −10.
  * Hard floor is the adjustable min_bale_price setting (default 350).
- * Size guide floors (360/360/370/350…) are for revenue reporting only — sales
+ * Size guide floors (360/360/370/400 for 5L…) are for revenue reporting only — sales
  * at or above min_bale_price are allowed; below that is rejected / flagged.
  */
 class MarketPrice

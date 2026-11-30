@@ -200,8 +200,9 @@ class SalesRevenueService
     }
 
     /**
-     * Sales figures are 0.5L, 1L and 1.5L only, at the floor prices
-     * (360 / 360 / 370). Refills and Premium Custom stay out of revenue.
+     * Bottled / PET floor prices: 0.5L & 1L = 360, 1.5L = 370, 5L = 400
+     * (4 containers per bale). 10L / 20L stay on the min bale floor.
+     * Refills and Premium Custom stay out of revenue.
      */
     public static function bottledFloorPriceSql(string $skuAlias = 'sk'): string
     {
@@ -209,7 +210,7 @@ class SalesRevenueService
             WHEN {$skuAlias}.size_liters BETWEEN 0.45 AND 0.55 THEN 360
             WHEN {$skuAlias}.size_liters BETWEEN 0.95 AND 1.05 THEN 360
             WHEN {$skuAlias}.size_liters BETWEEN 1.45 AND 1.55 THEN 370
-            WHEN {$skuAlias}.size_liters BETWEEN 4.5 AND 5.5 THEN 350
+            WHEN {$skuAlias}.size_liters BETWEEN 4.5 AND 5.5 THEN 400
             WHEN {$skuAlias}.size_liters BETWEEN 9.5 AND 10.5 THEN 350
             WHEN {$skuAlias}.size_liters BETWEEN 19.5 AND 20.5 THEN 350
             ELSE 0
@@ -289,7 +290,10 @@ class SalesRevenueService
         if ($size >= 1.45 && $size <= 1.55) {
             return 370.0;
         }
-        if ($size >= 4.5) {
+        if ($size >= 4.5 && $size <= 5.5) {
+            return 400.0; // 5L bale = 4 containers
+        }
+        if ($size >= 9.5) {
             return (float) (\App\Models\Setting::allAsMap()['min_bale_price'] ?? 350);
         }
 

@@ -152,7 +152,7 @@ const AccountsPositionPanel: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <Stat label="Total sales (bales × price)" value={money(data.sales.total_sales)} note={`${data.sales.bales} bottled bales at 360 / 360 / 370. No refills. Same figure on every dashboard.`} tone="good" />
+        <Stat label="Total sales (bales × price)" value={money(data.sales.total_sales)} note={`${data.sales.bales} bottled bales at 360 / 360 / 370 / 400 (5L). No refills. Same figure on every dashboard.`} tone="good" />
         <Stat label="After open debts" value={money(data.sales.revenue)} note="Total sales minus debt sales still unpaid" />
         <Stat label="In the utility account" value={money(data.account.balance)} note="KES 11,750 closing (Kenhariet 29 Nov)" tone="good" />
         <Stat label="Customers still owe" value={money(data.debts_total)} note="Debt sales still to collect" tone="warn" />

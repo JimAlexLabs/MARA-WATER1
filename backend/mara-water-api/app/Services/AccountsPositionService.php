@@ -316,7 +316,7 @@ class AccountsPositionService
             'debts' => $debtTotal,
             'cash_outside_account' => $cashOutside,
             'revenue' => $volume['revenue'],
-            'note' => 'Bottled / PET bales (0.5L–20L) at size floors; hard minimum KES 350. REFILL jerricans left out. Total sales is the figure every dashboard shows.',
+            'note' => 'Bottled / PET bales at size floors (360 / 360 / 370 / 400 for 5L, 4 pcs/bale); hard minimum KES 350. REFILL jerricans left out. Total sales is the figure every dashboard shows.',
         ];
     }
 
