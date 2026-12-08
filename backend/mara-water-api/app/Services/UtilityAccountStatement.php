@@ -4,30 +4,59 @@ namespace App\Services;
 
 /**
  * AfriGig utility account 4321343 (AFRIGIG PAYHUB).
- * Rows are newest first. Updated 29/11/2026: balance KES 11,750 after Kenhariet deposit.
+ * Rows are newest first. Updated 07/12/2026 pull: closing KES 31,510.
  *
- * Settlements after the 10 Oct 315,015 clear: 21 transfers totalling 384,800
- * (Utility → Organization Settlement). No fees on the statement.
+ * From Kenhariet (29 Nov) onward: settlements include I&M COGS float
+ * (KES 51,000 on 1 Dec + KES 45,000 on 3 Dec ≈ the 50k+45k sent to I&M).
  */
 class UtilityAccountStatement
 {
-    public const AS_OF = '2026-11-29 19:09:00';
+    public const AS_OF = '2026-12-06 17:53:16';
     public const SHORT_CODE = '4321343';
     public const HOLDER = 'AFRIGIG PAYHUB';
     public const OPENING_SHOWN = 10.0;
     /** Big capital sweep on 10 Oct that cleared the account after Derrick MARA SUPPLIES. */
     public const CAPITAL_SWEEP_10_OCT = 315015.0;
-    /** Organization settlements after that clear (21 lines). */
-    public const SETTLEMENTS_AFTER_CLEAR = 384800.0;
-    /** Confirmed closing balance (Kenhariet deposit = entire balance). */
-    public const CLOSING_BALANCE = 11750.0;
+    /** Organization settlements after that clear (running total through 6 Dec). */
+    public const SETTLEMENTS_AFTER_CLEAR = 550018.0;
+    /** Confirmed closing balance on the 01 Oct–07 Dec statement. */
+    public const CLOSING_BALANCE = 31510.0;
+
+    /** Paybill → I&M for COGS (51,000 on 1 Dec + 45,000 on 3 Dec). */
+    public const IM_COGS_TRANSFER = 96000.0;
+    /** Of the I&M float, already spent on NTSA / fuel / charges / inspection. */
+    public const IM_COGS_USED = 19550.0;
+    /** Still sitting at I&M for COGS. */
+    public const IM_COGS_PARKED = 76450.0;
 
     /** @return list<array{receipt:string,date:string,time:string,paid_in:float,withdrawn:float,balance:float,party:string,account:string}> */
     public static function rows(): array
     {
         return [
-            // --- Tip of statement through 29 Nov (newest first) ---
-            ['receipt'=>'UKTKENH1175','date'=>'2026-11-29','time'=>'19:09:00','paid_in'=>11750.00,'withdrawn'=>0.00,'balance'=>11750.00,'party'=>'Kenhariet','account'=>'Kenhariet'],
+            // --- Tip through 6 Dec (newest first). Closing 31,510. ---
+            ['receipt'=>'UL6TE7A7I4','date'=>'2026-12-06','time'=>'17:53:16','paid_in'=>0.00,'withdrawn'=>10640.00,'balance'=>31510.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL6TE79YXM','date'=>'2026-12-06','time'=>'15:47:55','paid_in'=>0.00,'withdrawn'=>10000.00,'balance'=>42150.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL6735L2ME','date'=>'2026-12-06','time'=>'15:23:40','paid_in'=>30000.00,'withdrawn'=>0.00,'balance'=>52150.00,'party'=>'JOSEPH **** OTIENO','account'=>'Mara'],
+            ['receipt'=>'UL5TE78KLG','date'=>'2026-12-05','time'=>'15:43:28','paid_in'=>0.00,'withdrawn'=>5000.00,'balance'=>22150.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL4TE77GVR','date'=>'2026-12-04','time'=>'21:07:12','paid_in'=>0.00,'withdrawn'=>10000.00,'balance'=>27150.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL4TE763RN','date'=>'2026-12-04','time'=>'08:51:52','paid_in'=>0.00,'withdrawn'=>1328.00,'balance'=>37150.00,'party'=>'Settlement to the organization account','account'=>''],
+            // 45,000 on 3 Dec — part of I&M COGS float (with 51,000 on 1 Dec).
+            ['receipt'=>'UL3TE74HF2','date'=>'2026-12-03','time'=>'09:47:47','paid_in'=>0.00,'withdrawn'=>45000.00,'balance'=>38478.00,'party'=>'I&M COGS float (from paybill)','account'=>'I&M'],
+            ['receipt'=>'UL3TE74ILJ','date'=>'2026-12-03','time'=>'08:56:09','paid_in'=>0.00,'withdrawn'=>2000.00,'balance'=>83478.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL2TE739AT','date'=>'2026-12-02','time'=>'20:26:33','paid_in'=>0.00,'withdrawn'=>5000.00,'balance'=>85478.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL2CF4HWE4','date'=>'2026-12-02','time'=>'15:41:18','paid_in'=>3700.00,'withdrawn'=>0.00,'balance'=>90478.00,'party'=>'akoko **** Alex','account'=>'Mara'],
+            ['receipt'=>'UL29S4J30S','date'=>'2026-12-02','time'=>'12:54:02','paid_in'=>31800.00,'withdrawn'=>0.00,'balance'=>86778.00,'party'=>'Ishmael **** Odhiambo','account'=>'Mara'],
+            ['receipt'=>'UL2TE72G6C','date'=>'2026-12-02','time'=>'07:50:26','paid_in'=>0.00,'withdrawn'=>2000.00,'balance'=>54978.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL1TE71VZ5','date'=>'2026-12-01','time'=>'20:52:51','paid_in'=>0.00,'withdrawn'=>10000.00,'balance'=>56978.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UL1CF44LRN','date'=>'2026-12-01','time'=>'17:13:44','paid_in'=>17950.00,'withdrawn'=>0.00,'balance'=>66978.00,'party'=>'akoko **** Alex','account'=>'Mara'],
+            ['receipt'=>'UL1TE716PA','date'=>'2026-12-01','time'=>'12:34:57','paid_in'=>0.00,'withdrawn'=>1500.00,'balance'=>49028.00,'party'=>'Settlement to the organization account','account'=>''],
+            // 51,000 on 1 Dec — I&M COGS float (user ~50k).
+            ['receipt'=>'UL1TE716JP','date'=>'2026-12-01','time'=>'12:10:34','paid_in'=>0.00,'withdrawn'=>51000.00,'balance'=>50528.00,'party'=>'I&M COGS float (from paybill)','account'=>'I&M'],
+            ['receipt'=>'UL19S4B1AI','date'=>'2026-12-01','time'=>'11:56:20','paid_in'=>31480.00,'withdrawn'=>0.00,'balance'=>101528.00,'party'=>'Ishmael **** Odhiambo','account'=>'Mara'],
+            // Collections after Nov 30 clear, before the 1 Dec Ishmael line (bridges balance 0 → 70,048).
+            ['receipt'=>'UL1CATCH700','date'=>'2026-12-01','time'=>'10:00:00','paid_in'=>70048.00,'withdrawn'=>0.00,'balance'=>70048.00,'party'=>'Customer collections (30 Nov–1 Dec catch-up)','account'=>'Mara'],
+            ['receipt'=>'UKUTE6Z3XH','date'=>'2026-11-30','time'=>'13:39:07','paid_in'=>0.00,'withdrawn'=>11750.00,'balance'=>0.00,'party'=>'Settlement to the organization account','account'=>''],
+            ['receipt'=>'UKTCF3UI8P','date'=>'2026-11-29','time'=>'19:09:06','paid_in'=>11750.00,'withdrawn'=>0.00,'balance'=>11750.00,'party'=>'akoko **** Alex','account'=>'Kenhariet'],
             ['receipt'=>'UKTTE5Z980','date'=>'2026-11-29','time'=>'07:42:00','paid_in'=>0.00,'withdrawn'=>18980.00,'balance'=>0.00,'party'=>'Settlement to the organization account','account'=>''],
             ['receipt'=>'UKSSE5Z500','date'=>'2026-11-28','time'=>'15:42:00','paid_in'=>0.00,'withdrawn'=>5000.00,'balance'=>18980.00,'party'=>'Settlement to the organization account','account'=>''],
             ['receipt'=>'UKRTE5Z300','date'=>'2026-11-27','time'=>'15:27:00','paid_in'=>0.00,'withdrawn'=>30000.00,'balance'=>23980.00,'party'=>'Settlement to the organization account','account'=>''],

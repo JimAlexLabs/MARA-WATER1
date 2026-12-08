@@ -341,7 +341,12 @@ class AccountsPositionService
 
         $book = round((float) $borrowing['later_operations'] + (float) $borrowing['other_purchases'], 2);
         $expenses = round($book + $added, 2);
-        $withdrawn = round((float) $borrowing['capital_extra'] + (float) $borrowing['customer_money_used'] + $withdrawals, 2);
+        $withdrawnGross = round((float) $borrowing['capital_extra'] + (float) $borrowing['customer_money_used'] + $withdrawals, 2);
+        // I&M COGS float still parked is not ops spend yet — only the used slice hits expenses.
+        $imParked = (float) UtilityAccountStatement::IM_COGS_PARKED;
+        $imUsed = (float) UtilityAccountStatement::IM_COGS_USED;
+        $imTransfer = (float) UtilityAccountStatement::IM_COGS_TRANSFER;
+        $withdrawn = round(max(0, $withdrawnGross - $imParked), 2);
         $cashOutside = (float) $sales['cash_outside_account'];
         // Withdrawals vs recorded spend:
         //  - spend above withdrawals → admin money (owed), after cash-outside / loans
@@ -359,6 +364,7 @@ class AccountsPositionService
             'customer_paybills_used' => (float) $borrowing['customer_money_used'],
             'noted_withdrawals' => round($withdrawals, 2),
             'withdrawn_for_operations' => $withdrawn,
+            'withdrawn_gross_before_im_park' => $withdrawnGross,
             'book_expenses' => $book,
             'added_expenses' => round($added, 2),
             'expenses' => $expenses,
@@ -371,9 +377,15 @@ class AccountsPositionService
             'outside_borrowed' => round($loans, 2),
             'still_to_pay' => round($payables, 2),
             'to_pay_out' => round($loans + $payables + $adminOwed, 2),
-            'in_account' => (float) \App\Services\UtilityAccountStatement::CLOSING_BALANCE,
-            'settlements_after_clear' => (float) \App\Services\UtilityAccountStatement::SETTLEMENTS_AFTER_CLEAR,
-            'capital_sweep_10_oct' => (float) \App\Services\UtilityAccountStatement::CAPITAL_SWEEP_10_OCT,
+            'in_account' => (float) UtilityAccountStatement::CLOSING_BALANCE,
+            'settlements_after_clear' => (float) UtilityAccountStatement::SETTLEMENTS_AFTER_CLEAR,
+            'capital_sweep_10_oct' => (float) UtilityAccountStatement::CAPITAL_SWEEP_10_OCT,
+            'im_cogs' => [
+                'transferred_to_im' => $imTransfer,
+                'used_from_im' => $imUsed,
+                'still_parked_at_im' => $imParked,
+                'note' => 'Paybill settlements of KES 51,000 (1 Dec) + KES 45,000 (3 Dec) went to I&M for COGS. About KES 19,550 of that float is already spent (NTSA, fuel, charges, inspection); the rest stays at I&M.',
+            ],
         ];
     }
 

@@ -46,6 +46,9 @@ type Position = {
     cash_outside_used_against_shortfall: number; admin_owed: number;
     outside_borrowed: number; still_to_pay: number; to_pay_out: number;
     settlements_after_clear?: number;
+    im_cogs?: {
+      transferred_to_im: number; used_from_im: number; still_parked_at_im: number; note: string;
+    };
   };
   finance_to_repay: { on_statement: number; outside_loan: number; outside_loan_due: string; outside_loan_rate: number; outside_deficit: number; admin_owed: number; total_to_repay: number; promised_not_taken: number };
   ledger: { id?: string | null; date: string; section: string; title: string; amount: number; explanation: string; source: string }[];
@@ -154,7 +157,10 @@ const AccountsPositionPanel: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <Stat label="Total sales (bales × price)" value={money(data.sales.total_sales)} note={`${data.sales.bales} bottled bales at 360 / 360 / 370 / 400 (5L). No refills. Same figure on every dashboard.`} tone="good" />
         <Stat label="After open debts" value={money(data.sales.revenue)} note="Total sales minus debt sales still unpaid" />
-        <Stat label="In the utility account" value={money(data.account.balance)} note="KES 11,750 closing (Kenhariet 29 Nov)" tone="good" />
+        <Stat label="In the utility account" value={money(data.account.balance)} note="Closing on latest AfriGig pull" tone="good" />
+        {data.ops.im_cogs && (
+          <Stat label="I&M COGS float" value={money(data.ops.im_cogs.still_parked_at_im)} note={`Sent ${money(data.ops.im_cogs.transferred_to_im)}; used ${money(data.ops.im_cogs.used_from_im)}`} />
+        )}
         <Stat label="Customers still owe" value={money(data.debts_total)} note="Debt sales still to collect" tone="warn" />
         <Stat label="Withdrawn for operations" value={money(data.ops.withdrawn_for_operations)} note={`${money(data.ops.capital_extra)} capital extra + ${money(data.ops.customer_paybills_used)} paybills used`} />
         <Stat label="Expenses so far" value={money(data.ops.expenses)} note="Live fuel, tokens, salaries, top seals, petty, Shadey/wiring + lines you add — refreshes every 10s" />
