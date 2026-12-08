@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Director financial position. The utility-account statement is the
- * AfriGig pull through 29/11/2026 (balance KES 11,750). Sales, debts,
+ * AfriGig pull through 06/12/2026 (balance KES 31,510). Sales, debts,
  * tokens, fuel, petty cash, salaries, top-seal purchases and supply orders
  * are read live so Planning → Accounts moves whenever those books move.
  *
@@ -433,7 +433,13 @@ class AccountsPositionService
         $add('', 'Sales', 'Of which, cash outside the account', (float) $sales['cash_outside_account'], 'Sales that did not hit the paybill, after debts. This is the cash that never passed through the account.', 'Computed');
         $add('', 'Account', 'Still in the utility account', $balance, 'Closing balance on the statement (KES 11,750 after Kenhariet on 29 Nov).', 'Statement');
         $add('', 'Account', 'Customer paybills already used', (float) $ops['customer_paybills_used'], 'Paybills received, minus what is still in the account.', 'Computed');
-        $add('', 'Account', 'Organization settlements after 10 Oct clear', (float) $ops['settlements_after_clear'], '21 Utility→Organization transfers totalling KES 384,800. No fees.', 'Statement');
+        $add('', 'Account', 'Organization settlements after 10 Oct clear', (float) $ops['settlements_after_clear'], 'Utility→Organization settlements after the 10 Oct clear, through the latest statement pull.', 'Statement');
+        if (! empty($ops['im_cogs'])) {
+            $im = $ops['im_cogs'];
+            $add('2026-12-01', 'I&M COGS', 'Transferred to I&M for COGS', (float) $im['transferred_to_im'], 'KES 51,000 (1 Dec) + KES 45,000 (3 Dec) from paybill settlements. Parked at I&M for cost of goods.', 'Statement');
+            $add('', 'I&M COGS', 'Already used from I&M float', (float) $im['used_from_im'], 'NTSA 4,050 + fuel 7,000 (4 Dec) + charges 500 + inspection 3,000 + fuel 5,000 (5 Dec) ≈ 19,550 of the ~95k.', 'Books');
+            $add('', 'I&M COGS', 'Still parked at I&M', (float) $im['still_parked_at_im'], 'Not yet spent — excluded from withdrawn-for-operations until used.', 'Computed');
+        }
         $add('', 'Summary', 'Withdrawn from the account for operations', (float) $ops['withdrawn_for_operations'], 'The extra from the capital pot, plus the customer paybills already used, plus any withdrawal an admin has noted.', 'Computed');
         $add('', 'Summary', 'Operating expenses', (float) $ops['expenses'], 'Live fuel log, tokens, salaries, top seals, remaining petty (phone left out), Shadey, wiring, supply-order ops purchases, and any expense an admin has added. Refreshes whenever those books change.', 'Computed');
         $add('', 'Summary', 'Salaries (live)', (float) $bills['salaries'], 'Base-salary petty lines (CoA 5000) plus finalized payroll nets. Advances noted as payables stay under Still to pay.', 'Petty cash / Payroll');
