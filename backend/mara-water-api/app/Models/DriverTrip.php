@@ -12,10 +12,11 @@ class DriverTrip extends Model
     use HasFactory, SoftDeletes, HasUuids;
 
     protected $fillable = [
-        'trip_date', 'driver_id', 'vehicle_id', 'route', 'warehouse_id', 'location_id',
+        'trip_date', 'driver_id', 'salesperson_id', 'vehicle_id', 'route', 'warehouse_id', 'location_id',
         'status', 'has_discrepancy', 'locked_at',
         'mileage_start', 'mileage_end', 'fuel_liters', 'fuel_cost',
         'authorizing_officer_id', 'time_out', 'time_in', 'notes',
+        'driver_sign', 'sales_sign', 'approver_sign',
         // Round 4 Phase 5: the paper-sales reconciliation attestation.
         'reconciliation_confirmed_at', 'reconciliation_confirmed_by',
         'created_by', 'updated_by',
@@ -47,6 +48,28 @@ class DriverTrip extends Model
     public function driver()
     {
         return $this->belongsTo(User::class, 'driver_id');
+    }
+
+    public function salesperson()
+    {
+        return $this->belongsTo(User::class, 'salesperson_id');
+    }
+
+    public static function signFor(?\App\Models\User $user): string
+    {
+        if (! $user) {
+            return '';
+        }
+        if (strtoupper(trim((string) $user->first_name)) === 'SJ') {
+            return 'SJ';
+        }
+        if (! empty($user->initials)) {
+            return strtoupper((string) $user->initials);
+        }
+        $first = strtoupper(substr(trim((string) $user->first_name), 0, 1));
+        $last = strtoupper(substr(trim((string) $user->last_name), 0, 1));
+
+        return $first.$last;
     }
 
     public function vehicle()

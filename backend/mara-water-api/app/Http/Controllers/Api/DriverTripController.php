@@ -27,7 +27,7 @@ use App\Models\Sku;
  */
 class DriverTripController extends Controller
 {
-    private const WITH = ['driver', 'vehicle', 'warehouse', 'location', 'authorizingOfficer', 'items.sku', 'sales.customer', 'sales.debt', 'sales.items.sku'];
+    private const WITH = ['driver', 'salesperson', 'vehicle', 'warehouse', 'location', 'authorizingOfficer', 'items.sku', 'sales.customer', 'sales.debt', 'sales.items.sku'];
 
     public function index(Request $request)
     {
@@ -133,9 +133,16 @@ class DriverTripController extends Controller
         }
 
         $trip = DB::transaction(function () use ($request, $warehouseId) {
+            $salesId = $request->input('salesperson_id')
+                ?: \App\Models\User::whereHas('role', fn ($q) => $q->where('code', 'SALES'))
+                    ->where('status', 'active')
+                    ->whereNull('deleted_at')
+                    ->orderBy('first_name')
+                    ->value('id');
             $trip = DriverTrip::create([
                 'trip_date' => now()->toDateString(),
                 'driver_id' => $request->driver_id,
+                'salesperson_id' => $salesId,
                 'vehicle_id' => $request->vehicle_id,
                 'route' => $request->route,
                 'warehouse_id' => $warehouseId,
@@ -147,6 +154,7 @@ class DriverTripController extends Controller
                 'created_by' => Auth::id(),
                 'updated_by' => Auth::id(),
             ]);
+            $this->stampTripSigns($trip);
 
             foreach ($request->input('items', []) as $item) {
                 $trip->items()->create([
@@ -164,6 +172,30 @@ class DriverTripController extends Controller
             'message' => 'Trip created -- pending departure',
             'data' => $trip->load(self::WITH),
         ], 201);
+    }
+
+    private function stampTripSigns(DriverTrip $trip): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('driver_trips', 'driver_sign')) {
+            return;
+        }
+        $driver = \App\Models\User::find($trip->driver_id);
+        $sales = $trip->salesperson_id ? \App\Models\User::find($trip->salesperson_id) : null;
+        if (! $sales) {
+            $sales = \App\Models\User::whereHas('role', fn ($q) => $q->where('code', 'SALES'))
+                ->where('status', 'active')->whereNull('deleted_at')->orderBy('first_name')->first();
+        }
+        $approver = $trip->authorizing_officer_id ? \App\Models\User::find($trip->authorizing_officer_id) : null;
+        $approverSign = DriverTrip::signFor($approver);
+        if ($approver && (optional($approver->role)->code === 'ADMIN' || strtoupper((string) $approver->first_name) === 'SJ')) {
+            $approverSign = 'SJ';
+        }
+        $trip->update([
+            'salesperson_id' => $sales?->id ?? $trip->salesperson_id,
+            'driver_sign' => DriverTrip::signFor($driver),
+            'sales_sign' => DriverTrip::signFor($sales),
+            'approver_sign' => $approverSign ?: 'SJ',
+        ]);
     }
 
     private function denyIfNotOwnTrip(Request $request, DriverTrip $trip)
@@ -300,6 +332,7 @@ class DriverTripController extends Controller
                 'locked_at' => now(),
                 'updated_by' => Auth::id(),
             ]);
+            $this->stampTripSigns($trip->fresh());
         });
 
         return response()->json([
