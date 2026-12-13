@@ -194,6 +194,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/driver/customers', [\App\Http\Controllers\Api\DriverSummaryController::class, 'myCustomers']);
             Route::get('/driver/customers/{id}', [\App\Http\Controllers\Api\DriverSummaryController::class, 'customerDetail']);
             Route::get('/driver/ops-kpis', [\App\Http\Controllers\Api\DriverSummaryController::class, 'opsKpis']);
+            Route::get('/driver/employment-letter', [\App\Http\Controllers\Api\EmploymentLetterController::class, 'show']);
         });
 
         // Round 2 Phase 11: a plain staff directory (name/role/department,

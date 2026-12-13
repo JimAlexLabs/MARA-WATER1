@@ -93,6 +93,31 @@ const DriverPage: React.FC = () => {
         tone="water"
       />
 
+      {user?.id === '01a1bc9f-82fa-70f5-be2c-37ac14a54d3e' && (
+        <div className="mara-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Employment letter</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">AFRIGIG PAYHUB / MARA WATER. Download the letter issued for your driving engagement. Downloading it is not a signature.</p>
+          </div>
+          <button
+            type="button"
+            className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm hover:bg-blue-700"
+            onClick={() => {
+              api.get('/driver/employment-letter', { responseType: 'blob' }).then((res) => {
+                const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'AFRIGIG_PAYHUB_Employment_Letter_Odhiambo_Ishmael_Ochieng.pdf';
+                a.click();
+                window.URL.revokeObjectURL(url);
+              }).catch(() => toast.error('Could not download the employment letter'));
+            }}
+          >
+            Download employment letter
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="mara-panel p-4">
           <p className="text-sm text-gray-500 dark:text-gray-400">Trips This Month</p>
