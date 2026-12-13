@@ -97,7 +97,7 @@ const DriverPage: React.FC = () => {
         <div className="mara-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Employment letter</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">AFRIGIG PAYHUB / MARA WATER. Download the letter issued for your driving engagement. Downloading it is not a signature.</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">AFRIGIG PAYHUB. Download the employment offer issued on 10 November 2026.</p>
           </div>
           <button
             type="button"
