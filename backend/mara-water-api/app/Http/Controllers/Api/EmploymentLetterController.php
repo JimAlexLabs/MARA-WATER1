@@ -10,7 +10,7 @@ class EmploymentLetterController extends Controller
 {
     public const DRIVER_ID = '01a1bc9f-82fa-70f5-be2c-37ac14a54d3e';
 
-    public const FILE = 'contracts/AFRIGIG_PAYHUB_Employment_Letter_Odhiambo_Ishmael_Ochieng.pdf';
+    public const FILE = 'contracts/AFRIGIG_PAYHUB_Employment_Contract_Odhiambo_Ishmael_Ochieng.pdf';
 
     public function show(Request $request)
     {
@@ -30,7 +30,7 @@ class EmploymentLetterController extends Controller
             return response()->json(['success' => false, 'message' => 'Employment letter file is not on the server.'], 404);
         }
 
-        return response()->download($path, 'AFRIGIG_PAYHUB_Employment_Letter_Odhiambo_Ishmael_Ochieng.pdf', [
+        return response()->download($path, 'AFRIGIG_PAYHUB_Employment_Contract_Odhiambo_Ishmael_Ochieng.pdf', [
             'Content-Type' => 'application/pdf',
         ]);
     }

@@ -94,27 +94,43 @@ const DriverPage: React.FC = () => {
       />
 
       {user?.id === '01a1bc9f-82fa-70f5-be2c-37ac14a54d3e' && (
-        <div className="mara-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Employment letter</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">AFRIGIG PAYHUB. Download the employment offer issued on 10 November 2026.</p>
+        <div className="mara-panel p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <div>
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Employment contract</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">AFRIGIG PAYHUB. Original contract signed on 10 November 2026, the day work started.</p>
+            </div>
+            <button
+              type="button"
+              className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm hover:bg-blue-700"
+              onClick={() => {
+                api.get('/driver/employment-letter', { responseType: 'blob' }).then((res) => {
+                  const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'AFRIGIG_PAYHUB_Employment_Contract_Odhiambo_Ishmael_Ochieng.pdf';
+                  a.click();
+                  window.URL.revokeObjectURL(url);
+                }).catch(() => toast.error('Could not download the employment contract'));
+              }}
+            >
+              Download employment contract
+            </button>
           </div>
-          <button
-            type="button"
-            className="px-3 py-2 rounded-md bg-blue-600 text-white text-sm hover:bg-blue-700"
-            onClick={() => {
-              api.get('/driver/employment-letter', { responseType: 'blob' }).then((res) => {
-                const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'AFRIGIG_PAYHUB_Employment_Letter_Odhiambo_Ishmael_Ochieng.pdf';
-                a.click();
-                window.URL.revokeObjectURL(url);
-              }).catch(() => toast.error('Could not download the employment letter'));
-            }}
-          >
-            Download employment letter
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <p>Start date: 10 November 2026</p>
+            <p>Date signed: 10 November 2026</p>
+            <p>Employee signature: OIO</p>
+            <p>Identity card: 31570553</p>
+          </div>
+          <label className="mt-3 flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
+            <input type="checkbox" checked readOnly className="mt-1" />
+            <span>Terms and conditions and the employment agreement were accepted on 10 November 2026, the day work started.</span>
+          </label>
+          <label className="mt-2 flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
+            <input type="checkbox" checked readOnly className="mt-1" />
+            <span>Trip-start log was checked on 10 November 2026 before the trip started.</span>
+          </label>
         </div>
       )}
 
