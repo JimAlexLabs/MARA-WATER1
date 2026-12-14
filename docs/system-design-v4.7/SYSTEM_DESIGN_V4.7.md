@@ -328,6 +328,41 @@ Team split: the shared rule assigns Cursor to inventory, production, pricing, fi
 
 ---
 
+## 11a. Decisions taken on 14 December 2026
+
+| Question | Decision |
+|---|---|
+| KES 405,000 from Derrick and Diana | **Loan**, to be repaid as soon as possible. Posted to `2310 Loans from Derrick and Diana`, a current liability. Not capital. |
+| Money owed to the director | **Loan.** It is the company spending the director paid beyond what was withdrawn from the Paybill. Stays in `2300 Director loan account`. |
+| KES 25,000 outside loan at 20% | Already cleared. Nothing owed outside. Not posted. |
+| Paybill difference | None on the statement itself. The 158 lines of the 14 Dec statement run unbroken from KES 15 to KES 10,000. Gaps come from the app's typed copy, which the import replaces. |
+| Store count | To be counted. |
+| Build order | Director dashboard first, in a demo environment with a copy of live data. Live keeps running untouched until v4.7 is tested and switched over. |
+
+Effect on the opening position: with both amounts as loans, there is no owners' capital. Equity equals the result to date, a loss of KES 93,674, until the store count and the materials on hand are valued.
+
+## 11b. Paybill statement import
+
+Direct Paybill payments never reach the app today, and STK push was last used on 9 November. The statement file is the one place every shilling is recorded, so it becomes the source of truth for money in and out.
+
+1. **Upload** the AfriGig statement (CSV or Excel; PDF read as text later). Columns used: receipt number, completion time, paid in, withdrawn, balance, reason type, other party, account number typed by the payer.
+2. **Check the file.** Each line's balance must follow from the line before. A receipt already imported is skipped, so the same file can be uploaded twice safely.
+3. **Sort money in.** Customer payments become receipts. Loan money is recognised by payer (Derrick, Diana) after it is confirmed once.
+4. **Match to sales.** STK receipts match on receipt number. Others match on the account text (for example `mara dancan`, `Matanda`, `mara cathy`), amount and day against recorded sales and debts. Anything left goes to "payments without a sale", where the director picks the customer and bales or marks it as a debt payment.
+5. **Daily check.** Money in for the day against bales recorded sold that day × price.
+6. **Withdrawals.** Each withdrawal lands in "what was this used for?". It is split across expense lines, the I&M float, supplier payments or the director. Whatever is not explained stays as money held by the director and reduces the director loan.
+7. **Later automation.** When the AfriGig gateway forwards C2B confirmations (Round 6 design, `MARA-` account prefix), payments arrive on their own. The import stays as the daily reconciliation.
+
+## 11c. Stock deliveries (lots)
+
+Every delivery of bottles, caps, top seals, labels, stickers or baling paper is recorded as a lot, linked to the expense that paid for it. Each lot shows quantity received, cost including transport, bales it can make, revenue it should bring at bale prices, bales produced from it, bales sold, and what is left. Production draws from the oldest lot first.
+
+| Lot | What is on the system | Gap |
+|---|---|---|
+| 1 · 10 Oct 2026, Intripet SO-000930 | 23,800 × 0.5L, 2,640 × 1L, 5,712 × 1.5L bottles, 32,152 caps. KES 242,136 plus KES 45,000 transport. Labels from NEOPACK (KES 74,820) received 1 Nov. | Complete |
+| 2 · 26 Nov 2026 | Expense only: 1.5L PET bottles KES 78,624, transport KES 36,800, top caps KES 30,000, 1.5L baling paper KES 14,000 | Quantities not recorded |
+| 3 · 10 Dec 2026 | Expense only: 0.5L, 1L and 1.5L bottles KES 80,580, transport KES 14,000, baling paper KES 26,000 | Quantities not recorded |
+
 ## 12. Prototype
 
 `prototype/v4.7/` is plain HTML, CSS and JavaScript with no libraries. It runs from any static server and saves to the browser only.
