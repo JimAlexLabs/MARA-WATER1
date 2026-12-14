@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3b5c">
+  <title>AFRIGIG PAYHUB · v4.7 prototype</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark">A</span><div><strong>AFRIGIG PAYHUB</strong><small>Mara Water · v4.7 prototype</small></div></div>
+    <div class="top-right"><span id="today-date"></span><span class="role">Director</span></div>
+  </header>
+  <nav class="nav" id="nav">
+    <a href="#today" data-tab="today"><b>Today</b><small>Checks and alerts</small></a>
+    <a href="#sell" data-tab="sell"><b>Sell</b><small>Point of sale</small></a>
+    <a href="#stock" data-tab="stock"><b>Stock</b><small>Bales in and out</small></a>
+    <a href="#books" data-tab="books"><b>Books</b><small>Expenses and statements</small></a>
+    <a href="#people" data-tab="people"><b>People</b><small>Staff and payroll</small></a>
+    <a href="#plan" data-tab="plan"><b>Plan</b><small>What we owe, what next</small></a>
+    <a href="#log" data-tab="log"><b>Log</b><small>Every change, kept</small></a>
+  </nav>
+  <main id="main"></main>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
