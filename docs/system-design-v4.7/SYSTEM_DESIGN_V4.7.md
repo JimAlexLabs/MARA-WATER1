@@ -339,6 +339,17 @@ Team split: the shared rule assigns Cursor to inventory, production, pricing, fi
 | Store count | To be counted. |
 | Build order | Director dashboard first, in a demo environment with a copy of live data. Live keeps running untouched until v4.7 is tested and switched over. |
 
+Confirmed the same day:
+
+| Question | Answer |
+|---|---|
+| Four app-only withdrawals of KES 30,000 (UL2TE739AT, UL4TE77GVR, UL5TE78KLG, UL6TE79YXM) | Not real. Removed. Director loan is **KES 186,116**. |
+| Diana's KES 40,000 | Abonyo Wenwa's KES 30,000 on 19 Oct is Diana's, plus KES 10,000 paid outside the Paybill. Loans total **KES 405,000**. |
+| Salesperson salary of KES 10,000 | KES 2,000 paid on 13 Dec 2026. **KES 8,000 still owed.** |
+| 1.5L bottles per bale | **12.** The recipe saying 24 is wrong and is corrected. |
+| Lot 2 | 6,048 × 1.5L bottles at KES 13. Lot 3 counts to follow. |
+| Demo | Separate Railway environment with a copy of live data, plus a Vercel preview address. |
+
 Effect on the opening position: with both amounts as loans, there is no owners' capital. Equity equals the result to date, a loss of KES 93,674, until the store count and the materials on hand are valued.
 
 ## 11b. Paybill statement import
@@ -360,7 +371,7 @@ Every delivery of bottles, caps, top seals, labels, stickers or baling paper is 
 | Lot | What is on the system | Gap |
 |---|---|---|
 | 1 · 10 Oct 2026, Intripet SO-000930 | 23,800 × 0.5L, 2,640 × 1L, 5,712 × 1.5L bottles, 32,152 caps. KES 242,136 plus KES 45,000 transport. Labels from NEOPACK (KES 74,820) received 1 Nov. | Complete |
-| 2 · 26 Nov 2026 | Expense only: 1.5L PET bottles KES 78,624, transport KES 36,800, top caps KES 30,000, 1.5L baling paper KES 14,000 | Quantities not recorded |
+| 2 · 26 Nov 2026 | 6,048 × 1.5L bottles at KES 13 (KES 78,624), transport KES 36,800, top caps KES 30,000, 1.5L baling paper KES 14,000. 504 bales, KES 186,480 expected. | Cap quantity |
 | 3 · 10 Dec 2026 | Expense only: 0.5L, 1L and 1.5L bottles KES 80,580, transport KES 14,000, baling paper KES 26,000 | Quantities not recorded |
 
 ## 12. Prototype
