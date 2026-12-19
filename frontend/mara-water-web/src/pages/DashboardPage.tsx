@@ -7,7 +7,6 @@ import {
 import { useAuth, usePermissions } from '../contexts/AuthContext';
 import { api } from '../services/api';
 import { PageShell, PageHero } from '../components/PageShell';
-import EmploymentContractsPanel from '../components/EmploymentContractsPanel';
 import FuelForecastCard from '../components/FuelForecastCard';
 import TransactionLogsDownload from '../components/TransactionLogsDownload';
 import { toast } from 'react-hot-toast';
@@ -253,7 +252,6 @@ const DashboardPage: React.FC = () => {
         ]}
       />
 
-      <EmploymentContractsPanel />
 
       {isDirector() && <TransactionLogsDownload />}
 

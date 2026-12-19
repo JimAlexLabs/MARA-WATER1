@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 import { Download, Loader2, RefreshCw, Save, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { api } from '../services/api';
 import { PageShell, PageHero } from '../components/PageShell';
-import EmploymentContractsPanel from '../components/EmploymentContractsPanel';
 import TransactionLogsDownload from '../components/TransactionLogsDownload';
 import AccountsPositionPanel from './AccountsPositionPanel';
 
@@ -648,7 +647,6 @@ const DirectorPlanningPage: React.FC = () => {
         ]}
       />
 
-      <EmploymentContractsPanel />
 
       {dirty && (
         <p className="text-sm text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-2">

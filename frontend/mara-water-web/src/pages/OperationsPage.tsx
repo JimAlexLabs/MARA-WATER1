@@ -14,7 +14,6 @@ import { toast } from 'react-hot-toast';
 import { api } from '../services/api';
 import { isHrUnlocked, setHrUnlock, clearHrUnlock } from '../utils/hrUnlock';
 import { PageShell, PageHero } from '../components/PageShell';
-import EmploymentContractsPanel from '../components/EmploymentContractsPanel';
 import TransactionLogsDownload from '../components/TransactionLogsDownload';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -337,7 +336,6 @@ const OperationsPage: React.FC = () => {
         }
       />
 
-      <EmploymentContractsPanel />
 
       {/* End-to-end flow */}
       <section id="flow" className="mara-panel p-5">
