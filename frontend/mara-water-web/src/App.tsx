@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
@@ -41,6 +41,7 @@ const IssuesPage = lazy(() => import('./pages/IssuesPage'));
 const DiscrepanciesPage = lazy(() => import('./pages/DiscrepanciesPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
+const BooksPage = lazy(() => import('./pages/books/BooksPage'));
 
 const PageLoading: React.FC = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
@@ -54,6 +55,7 @@ const PageLoading: React.FC = () => (
 const homeRouteFor = (tier?: string | null): string => {
   if (tier === 'driver') return '/driver';
   if (tier === 'investor') return '/investor';
+  if (tier === 'director') return '/books';
   return '/dashboard';
 };
 
@@ -104,6 +106,31 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 // "/" and any unmatched path -- send a logged-in user to their own tier's
 // home, or an anonymous visitor to login.
+// The director's working pages now open inside the v4.7 shell. Old bookmarks
+// and in-page links still use the previous paths, so a director is sent on
+// to the matching screen and keeps the query string, for example ?tab=orders.
+const DirectorScreen: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (user?.role?.access_tier === 'director') {
+    return <Navigate to={`${to}${location.search}`} replace />;
+  }
+  return <>{children}</>;
+};
+
+const DirectorCustomerGate: React.FC = () => {
+  const { user } = useAuth();
+  const { id } = useParams();
+  if (user?.role?.access_tier === 'director') {
+    return <Navigate to={`/books/customers/${id}`} replace />;
+  }
+  return (
+    <Layout>
+      <CustomerDetailPage />
+    </Layout>
+  );
+};
+
 const HomeRedirect: React.FC = () => {
   const { user, loading } = useAuth();
   if (loading) {
@@ -148,28 +175,28 @@ function App() {
                 server-side (EnsureAccessTier). */}
             <Route path="/dashboard" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <DashboardPage />
-                </Layout>
+                <DirectorScreen to="/books/overview">
+                  <Layout>
+                    <DashboardPage />
+                  </Layout>
+                </DirectorScreen>
+              </ProtectedRoute>
+            } />
+
+            <Route path="/books/*" element={
+              <ProtectedRoute tiers={['director']}>
+                <BooksPage />
               </ProtectedRoute>
             } />
 
             <Route path="/operations" element={
               <ProtectedRoute tiers={['director']}>
-                <Layout>
-                  <OpsPinGate>
-                    <OperationsPage />
-                  </OpsPinGate>
-                </Layout>
+                <Navigate to="/books/operations" replace />
               </ProtectedRoute>
             } />
             <Route path="/operations/planning" element={
               <ProtectedRoute tiers={['director']}>
-                <Layout>
-                  <OpsPinGate>
-                    <DirectorPlanningPage />
-                  </OpsPinGate>
-                </Layout>
+                <Navigate to="/books/planning" replace />
               </ProtectedRoute>
             } />
 
@@ -235,69 +262,81 @@ function App() {
             {/* Analytics Routes */}
             <Route path="/analytics" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <AnalyticsPage />
-                </Layout>
+                <DirectorScreen to="/books/analytics">
+                  <Layout>
+                    <AnalyticsPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             {/* Products & Prices Routes */}
             <Route path="/pricing" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <PricingPage />
-                </Layout>
+                <DirectorScreen to="/books/pricing">
+                  <Layout>
+                    <PricingPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             {/* QA & Production Routes */}
             <Route path="/qa" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <QAPage />
-                </Layout>
+                <DirectorScreen to="/books/qa">
+                  <Layout>
+                    <QAPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             <Route path="/production" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <ProductionPage />
-                </Layout>
+                <DirectorScreen to="/books/production">
+                  <Layout>
+                    <ProductionPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             {/* Inventory Routes */}
             <Route path="/inventory" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <InventoryPage />
-                </Layout>
+                <DirectorScreen to="/books/inventory">
+                  <Layout>
+                    <InventoryPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             {/* Sales Routes */}
             <Route path="/sales" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <SalesPage />
-                </Layout>
+                <DirectorScreen to="/books/sales">
+                  <Layout>
+                    <SalesPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             <Route path="/debts" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <DebtSalesPage />
-                </Layout>
+                <DirectorScreen to="/books/debts">
+                  <Layout>
+                    <DebtSalesPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             <Route path="/refills" element={
               <ProtectedRoute tiers={['director']}>
-                <Layout>
-                  <RefillsPage />
-                </Layout>
+                <Navigate to="/books/refills" replace />
               </ProtectedRoute>
             } />
 
@@ -307,25 +346,27 @@ function App() {
                 Ledger/Finance data it surfaces. */}
             <Route path="/customers/:id" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <CustomerDetailPage />
-                </Layout>
+                <DirectorCustomerGate />
               </ProtectedRoute>
             } />
 
             {/* Finance Routes */}
             <Route path="/finance" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <FinancePage />
-                </Layout>
+                <DirectorScreen to="/books/finance">
+                  <Layout>
+                    <FinancePage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
             <Route path="/payments" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <MpesaPaymentsPage />
-                </Layout>
+                <DirectorScreen to="/books/payments">
+                  <Layout>
+                    <MpesaPaymentsPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
@@ -333,27 +374,33 @@ function App() {
                 driver's own trip logging lives at /driver instead. */}
             <Route path="/fleet" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <FleetPage />
-                </Layout>
+                <DirectorScreen to="/books/fleet">
+                  <Layout>
+                    <FleetPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             {/* HR Routes */}
             <Route path="/hr" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <HRPage />
-                </Layout>
+                <DirectorScreen to="/books/hr">
+                  <Layout>
+                    <HRPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
             {/* Reports Routes */}
             <Route path="/reports" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <ReportsPage />
-                </Layout>
+                <DirectorScreen to="/books/reports">
+                  <Layout>
+                    <ReportsPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
@@ -361,9 +408,11 @@ function App() {
                 Driver's own report/reply UI lives inline on /driver) */}
             <Route path="/issues" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <IssuesPage />
-                </Layout>
+                <DirectorScreen to="/books/issues">
+                  <Layout>
+                    <IssuesPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
@@ -371,9 +420,11 @@ function App() {
                 only, never reachable from the Driver dashboard. */}
             <Route path="/discrepancies" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <DiscrepanciesPage />
-                </Layout>
+                <DirectorScreen to="/books/discrepancies">
+                  <Layout>
+                    <DiscrepanciesPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
@@ -381,9 +432,11 @@ function App() {
                 Director only. */}
             <Route path="/mpesa-payments" element={
               <ProtectedRoute tiers={['manager', 'director']}>
-                <Layout>
-                  <MpesaPaymentsPage />
-                </Layout>
+                <DirectorScreen to="/books/payments">
+                  <Layout>
+                    <MpesaPaymentsPage />
+                  </Layout>
+                </DirectorScreen>
               </ProtectedRoute>
             } />
 
@@ -391,18 +444,14 @@ function App() {
                 suggested default. */}
             <Route path="/settings" element={
               <ProtectedRoute tiers={['director']}>
-                <Layout>
-                  <SettingsPage />
-                </Layout>
+                <Navigate to="/books/settings" replace />
               </ProtectedRoute>
             } />
 
             {/* Users Routes -- user management/role assignment, Director only. */}
             <Route path="/users" element={
               <ProtectedRoute tiers={['director']}>
-                <Layout>
-                  <UsersPage />
-                </Layout>
+                <Navigate to="/books/users" replace />
               </ProtectedRoute>
             } />
 

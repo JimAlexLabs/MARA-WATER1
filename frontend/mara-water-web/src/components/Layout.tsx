@@ -166,6 +166,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   };
 
   const navigation = [
+    {
+      name: 'Director v4.7',
+      href: '/books',
+      icon: FileText,
+      description: 'Today, books, Paybill, stock lots and records'
+    },
     { 
       name: 'Dashboard', 
       href: '/dashboard', 
@@ -299,7 +305,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   // on each route) -- Sales/Field Work (Round 4 Phase 9) are also
   // access_tier='driver', so they get this same set.
   const tier = user?.role?.access_tier;
-  const DIRECTOR_ONLY = ['/users', '/settings', '/operations', '/operations/planning', '/refills'];
+  const DIRECTOR_ONLY = ['/books', '/users', '/settings', '/operations', '/operations/planning', '/refills'];
   const MANAGER_LOCK_NAV: Record<string, ManagerLockKey> = {
     '/dashboard': 'dashboard',
     '/analytics': 'analytics',
