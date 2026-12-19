@@ -605,10 +605,6 @@ class PackagingRunController extends Controller
             $row->delete();
         }
 
-        if ($produceQty > 0) {
-            $inventory->drawSkuQuantity($run->sku_id, $produceQty, 'packaging_run_deleted', $run->id);
-        }
-
         $run->delete();
     }
 

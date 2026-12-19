@@ -14,6 +14,7 @@ import {
 import { toast } from 'react-hot-toast';
 import { api } from '../services/api';
 import { PageShell, PageHero, HeroButton } from '../components/PageShell';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 
 interface DashboardStats {
   total_revenue: number;
@@ -218,9 +219,10 @@ const ReportsPage: React.FC = () => {
       <PageHero
         eyebrow="Analytics · exports"
         title="Reports"
-        description="Live figures and downloadable operational reports."
+        description="Live figures and downloadable operational reports — including the full dated transaction log."
         actions={
           <>
+            <TransactionLogsDownload variant="compact" />
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
@@ -238,6 +240,8 @@ const ReportsPage: React.FC = () => {
           </>
         }
       />
+
+      <TransactionLogsDownload />
 
       {/* Key Metrics — Round 5B Phase 7 */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

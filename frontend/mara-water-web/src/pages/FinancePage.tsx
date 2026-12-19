@@ -21,6 +21,7 @@ import {
 import { toast } from 'react-hot-toast';
 import { api } from '../services/api';
 import { PageShell, PageHero, HeroButton, TabPills } from '../components/PageShell';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 import { usePermissions } from '../contexts/AuthContext';
 import {
   DEFAULT_MANAGER_LOCKS,
@@ -634,6 +635,8 @@ const FinancePage: React.FC = () => {
           { label: 'Payables', value: `KES ${Number(ledgerSummary.payables?.open_balance || 0).toLocaleString()}` },
         ] : undefined}
       />
+
+      <TransactionLogsDownload />
 
       {visibleFinanceTabs.length > 0 ? (
         <TabPills

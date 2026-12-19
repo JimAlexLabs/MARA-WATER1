@@ -14,6 +14,8 @@ import { toast } from 'react-hot-toast';
 import { api } from '../services/api';
 import { isHrUnlocked, setHrUnlock, clearHrUnlock } from '../utils/hrUnlock';
 import { PageShell, PageHero } from '../components/PageShell';
+import EmploymentContractsPanel from '../components/EmploymentContractsPanel';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -284,6 +286,20 @@ const OperationsPage: React.FC = () => {
     { key: 'debt', label: 'Debtors Ledger', path: '/finance/debtors/export', file: `debtors-${year}.xlsx` },
   ];
 
+  const downloadAllLogs = async () => {
+    try {
+      setDlKey('txlogs');
+      const from = '2026-10-01';
+      const to = new Date().toISOString().slice(0, 10);
+      await downloadBlob('/operations/transaction-logs/export', `mara-transaction-log-${from}-to-${to}.xlsx`, { date_from: from, date_to: to });
+      toast.success('Transaction log downloaded');
+    } catch {
+      toast.error('Could not download transaction logs');
+    } finally {
+      setDlKey(null);
+    }
+  };
+
   const cash = adv?.cash;
   const urgent = adv ? (adv.headline.critical || 0) + (adv.headline.order_now || 0) : 0;
   const groups = ['bottles', 'labels', 'bailing', 'seals'];
@@ -320,6 +336,8 @@ const OperationsPage: React.FC = () => {
           </>
         }
       />
+
+      <EmploymentContractsPanel />
 
       {/* End-to-end flow */}
       <section id="flow" className="mara-panel p-5">
@@ -693,6 +711,11 @@ const OperationsPage: React.FC = () => {
           </div>
         </div>
         <div id="exports" className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <button type="button" onClick={downloadAllLogs} disabled={dlKey === 'txlogs'}
+            className="flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 dark:border-emerald-700 px-3 py-2.5 text-sm font-semibold text-emerald-900 dark:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 disabled:opacity-50 sm:col-span-2 lg:col-span-4">
+            {dlKey === 'txlogs' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            Full transaction log (ops start → today)
+          </button>
           {exports.map((ex) => (
             <button key={ex.key} type="button" onClick={() => exportFile(ex.key, ex.path, ex.file)} disabled={dlKey === ex.key}
               className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 dark:border-gray-600 px-3 py-2.5 text-sm font-medium hover:bg-sky-50 dark:hover:bg-sky-900/30 disabled:opacity-50">
@@ -701,6 +724,7 @@ const OperationsPage: React.FC = () => {
             </button>
           ))}
         </div>
+        <TransactionLogsDownload />
         <p className="text-xs text-gray-500">
           Payroll: create/open a run on HR → Payroll, then use Payroll / Payslips / Bank Transfer downloads. Production export uses the same month selectors above.
         </p>

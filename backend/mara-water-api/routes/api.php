@@ -135,6 +135,11 @@ Route::prefix('v1')->group(function () {
             // MARA WATER Hypothesis Model (Assumptions / Cost Build / SKU Margins / Trip P&L /
             // Profit Split / Funding & Startup) — application prices, admin-only.
             Route::get('/accounts/export', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportAccounts']);
+            Route::get('/transaction-logs', [\App\Http\Controllers\Api\OperationsModelController::class, 'transactionLogs']);
+            Route::get('/transaction-logs/export', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportTransactionLogs']);
+            Route::get('/transaction-logs/paybill.pdf', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportPaybillPdf']);
+            Route::get('/transaction-logs/expenses.pdf', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportExpensesPdf']);
+            Route::get('/transaction-logs/full.pdf', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportMoneyTrailPdf']);
             Route::post('/accounts/entries', [\App\Http\Controllers\Api\OperationsModelController::class, 'storeLedgerEntry']);
             Route::delete('/accounts/entries/{id}', [\App\Http\Controllers\Api\OperationsModelController::class, 'destroyLedgerEntry']);
             Route::get('/accounts', [\App\Http\Controllers\Api\OperationsModelController::class, 'accounts']);

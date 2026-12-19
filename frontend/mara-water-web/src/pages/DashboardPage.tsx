@@ -7,7 +7,9 @@ import {
 import { useAuth, usePermissions } from '../contexts/AuthContext';
 import { api } from '../services/api';
 import { PageShell, PageHero } from '../components/PageShell';
+import EmploymentContractsPanel from '../components/EmploymentContractsPanel';
 import FuelForecastCard from '../components/FuelForecastCard';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 import { toast } from 'react-hot-toast';
 import {
   Droplets,
@@ -250,6 +252,10 @@ const DashboardPage: React.FC = () => {
           { label: 'Date', value: currentTime.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) },
         ]}
       />
+
+      <EmploymentContractsPanel />
+
+      {isDirector() && <TransactionLogsDownload />}
 
       {isManagerTier() && !isDirector() && (
         <div className="mara-panel p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

@@ -3,6 +3,7 @@ import { Download, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
 import { formatDate } from '../utils/dates';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 
 type Line = { date?: string; description?: string; amount?: number; bucket?: string; reason?: string; party?: string; account?: string; balance?: number; due?: string; customer?: string };
 type Purchase = { label: string; full: number; paid: number; still_owed: number; note: string };
@@ -142,17 +143,21 @@ const AccountsPositionPanel: React.FC = () => {
   const f = data.finance_to_repay;
   const b = data.borrowing;
   const movements = showAll ? data.movements : data.movements.slice(0, 12);
+  const statementWithdrawals = data.movements.filter((row) => Number(row.withdrawn || 0) > 0);
+  const statementWithdrawalTotal = statementWithdrawals.reduce((sum, row) => sum + Number(row.withdrawn || 0), 0);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-gray-500">
-          {data.account.holder} utility account {data.account.short_code}. Statement at {data.as_of}. Sales, debts, tokens, fuel and petty cash refresh from the live books.
+          {data.account.holder} utility account {data.account.short_code}. Statement at {data.as_of}. Sales, debts, tokens, fuel and petty cash refresh from the live books. Every Paybill withdrawal on this screen is from the AfriGig statement — inventing receipts is not allowed.
         </p>
         <button type="button" onClick={() => load()} className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm bg-slate-900 text-white dark:bg-white dark:text-slate-900">
           <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
         </button>
       </div>
+
+      <TransactionLogsDownload />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <Stat label="Total sales (bales × price)" value={money(data.sales.total_sales)} note={`${data.sales.bales} bottled bales at 360 / 360 / 370 / 400 (5L). No refills. Same figure on every dashboard.`} tone="good" />
@@ -165,7 +170,7 @@ const AccountsPositionPanel: React.FC = () => {
         <Stat label="Withdrawn for operations" value={money(data.ops.withdrawn_for_operations)} note={`${money(data.ops.capital_extra)} capital extra + ${money(data.ops.customer_paybills_used)} paybills used`} />
         <Stat label="Expenses so far" value={money(data.ops.expenses)} note="Live fuel, tokens, salaries, top seals, petty, Shadey/wiring + lines you add — refreshes every 10s" />
         <Stat label="Ops shortfall" value={money(data.ops.shortfall)} note="Spend above withdrawals = admin money (unless cash-outside covers it)" tone="warn" />
-        <Stat label="Admin owed" value={money(data.ops.admin_owed)} note={`Slashed ${money(data.ops.admin_debt_slashed || 0)} when withdrawals exceeded recorded spend`} tone="warn" />
+        <Stat label="Admin owed" value={money(data.ops.admin_owed)} note={`After full Paybill rebuild to ${data.as_of}. ${statementWithdrawals.length} statement withdrawals · ${money(statementWithdrawalTotal)}. App-only fake settlements removed.`} tone="warn" />
       </div>
 
       <section className="mara-panel p-5 space-y-3">
@@ -197,6 +202,7 @@ const AccountsPositionPanel: React.FC = () => {
           <Row label="Admin debt slashed" value={-(data.ops.admin_debt_slashed || 0)} />
           <Row label="Covered by cash outside the account" value={-data.ops.cash_outside_used_against_shortfall} />
           <Row label="Admin / director owed" value={data.ops.admin_owed} strong />
+          <Row label={`Paybill withdrawals on statement (${statementWithdrawals.length})`} value={statementWithdrawalTotal} />
           <Row label="Still to pay on the books (salary etc.)" value={data.ops.still_to_pay} />
           <Row label="To pay out, excluding Diana, Derrick and customer debts" value={data.ops.to_pay_out} strong />
         </div>

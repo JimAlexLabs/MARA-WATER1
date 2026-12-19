@@ -7,6 +7,8 @@ use App\Models\DirectorLedgerEntry;
 use App\Services\AccountsPositionService;
 use App\Services\OperationsModelService;
 use App\Services\ReorderAdvisorService;
+use App\Services\MoneyTrailPdfService;
+use App\Services\TransactionLogExportService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -93,6 +95,22 @@ class OperationsModelController extends Controller
     public function exportAccounts(AccountsPositionService $accounts)
     {
         $ledger = $accounts->build()['ledger'];
+        usort($ledger, function ($a, $b) {
+            $da = (string) ($a['date'] ?? '');
+            $db = (string) ($b['date'] ?? '');
+            if ($da === '' && $db !== '') {
+                return 1;
+            }
+            if ($db === '' && $da !== '') {
+                return -1;
+            }
+            $c = strcmp($da, $db);
+            if ($c !== 0) {
+                return $c;
+            }
+
+            return strcmp((string) ($a['section'] ?? ''), (string) ($b['section'] ?? ''));
+        });
 
         return response()->streamDownload(function () use ($ledger) {
             $out = fopen('php://output', 'w');
@@ -109,6 +127,64 @@ class OperationsModelController extends Controller
             }
             fclose($out);
         }, 'mara-accounts.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Summary of every registered transaction (paybill, petty, fuel, purchases,
+     * sales, production) from ops start through today — for Planning / dashboards.
+     */
+    public function transactionLogs(Request $request, TransactionLogExportService $logs)
+    {
+        $data = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+
+        $pack = $logs->collect($data['date_from'] ?? null, $data['date_to'] ?? null);
+        // Keep the JSON light — full rows belong in the Excel download.
+        unset($pack['rows']);
+
+        return response()->json(['success' => true, 'data' => $pack]);
+    }
+
+    public function exportTransactionLogs(Request $request, TransactionLogExportService $logs)
+    {
+        $data = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+
+        return $logs->export($data['date_from'] ?? null, $data['date_to'] ?? null);
+    }
+
+    public function exportPaybillPdf(Request $request, MoneyTrailPdfService $pdfs)
+    {
+        $data = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+
+        return $pdfs->paybillPdf($data['date_from'] ?? null, $data['date_to'] ?? null);
+    }
+
+    public function exportExpensesPdf(Request $request, MoneyTrailPdfService $pdfs)
+    {
+        $data = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+
+        return $pdfs->expensesPdf($data['date_from'] ?? null, $data['date_to'] ?? null);
+    }
+
+    public function exportMoneyTrailPdf(Request $request, MoneyTrailPdfService $pdfs)
+    {
+        $data = $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+
+        return $pdfs->fullPdf($data['date_from'] ?? null, $data['date_to'] ?? null);
     }
 
     public function advisor()
