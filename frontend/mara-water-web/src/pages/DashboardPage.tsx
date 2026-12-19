@@ -8,6 +8,7 @@ import { useAuth, usePermissions } from '../contexts/AuthContext';
 import { api } from '../services/api';
 import { PageShell, PageHero } from '../components/PageShell';
 import FuelForecastCard from '../components/FuelForecastCard';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 import { toast } from 'react-hot-toast';
 import {
   Droplets,

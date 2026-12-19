@@ -135,6 +135,11 @@ Route::prefix('v1')->group(function () {
             // MARA WATER Hypothesis Model (Assumptions / Cost Build / SKU Margins / Trip P&L /
             // Profit Split / Funding & Startup) — application prices, admin-only.
             Route::get('/accounts/export', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportAccounts']);
+            Route::get('/transaction-logs', [\App\Http\Controllers\Api\OperationsModelController::class, 'transactionLogs']);
+            Route::get('/transaction-logs/export', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportTransactionLogs']);
+            Route::get('/transaction-logs/paybill.pdf', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportPaybillPdf']);
+            Route::get('/transaction-logs/expenses.pdf', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportExpensesPdf']);
+            Route::get('/transaction-logs/full.pdf', [\App\Http\Controllers\Api\OperationsModelController::class, 'exportMoneyTrailPdf']);
             Route::post('/accounts/entries', [\App\Http\Controllers\Api\OperationsModelController::class, 'storeLedgerEntry']);
             Route::delete('/accounts/entries/{id}', [\App\Http\Controllers\Api\OperationsModelController::class, 'destroyLedgerEntry']);
             Route::get('/accounts', [\App\Http\Controllers\Api\OperationsModelController::class, 'accounts']);
@@ -513,6 +518,34 @@ Route::prefix('v1')->group(function () {
             Route::get('/payables/supplier/{supplierName}', [SupplierLedgerController::class, 'bySupplier']);
             Route::post('/payables', [SupplierLedgerController::class, 'store']);
             Route::delete('/payables/{id}', [SupplierLedgerController::class, 'destroy']);
+        });
+
+        // System design v4.7: director books (double entry, Paybill import, stock lots).
+        Route::middleware('tier:director')->prefix('books')->group(function () {
+            Route::get('/today', [\App\Http\Controllers\Api\BooksController::class, 'today']);
+            Route::get('/statements', [\App\Http\Controllers\Api\BooksController::class, 'statements']);
+            Route::get('/accounts', [\App\Http\Controllers\Api\BooksController::class, 'accounts']);
+            Route::get('/ledger/{code}', [\App\Http\Controllers\Api\BooksController::class, 'ledger']);
+            Route::get('/journals', [\App\Http\Controllers\Api\BooksController::class, 'journals']);
+            Route::post('/journals', [\App\Http\Controllers\Api\BooksController::class, 'manualJournal']);
+            Route::post('/journals/{id}/reverse', [\App\Http\Controllers\Api\BooksController::class, 'reverse']);
+            Route::post('/expenses', [\App\Http\Controllers\Api\BooksController::class, 'addExpense']);
+            Route::get('/classify', [\App\Http\Controllers\Api\BooksController::class, 'classify']);
+            Route::get('/paybill', [\App\Http\Controllers\Api\BooksController::class, 'paybill']);
+            Route::get('/paybill/daily', [\App\Http\Controllers\Api\BooksController::class, 'paybillDaily']);
+            Route::post('/paybill/import', [\App\Http\Controllers\Api\BooksController::class, 'paybillImport'])->middleware('throttle:10,1');
+            Route::get('/paybill/lines/{id}/candidates', [\App\Http\Controllers\Api\BooksController::class, 'paybillCandidates']);
+            Route::post('/paybill/lines/{id}/link', [\App\Http\Controllers\Api\BooksController::class, 'paybillAssign']);
+            Route::post('/paybill/lines/{id}/splits', [\App\Http\Controllers\Api\BooksController::class, 'paybillSplits']);
+            Route::get('/lots', [\App\Http\Controllers\Api\BooksController::class, 'lots']);
+            Route::post('/lots', [\App\Http\Controllers\Api\BooksController::class, 'lotCreate']);
+            Route::post('/lots/{lotId}/items', [\App\Http\Controllers\Api\BooksController::class, 'lotItem']);
+            Route::put('/lots/{lotId}/items/{itemId}', [\App\Http\Controllers\Api\BooksController::class, 'lotItem']);
+            Route::get('/records', [\App\Http\Controllers\Api\BooksController::class, 'records']);
+            Route::get('/records/{table}', [\App\Http\Controllers\Api\BooksController::class, 'recordRows'])->where('table', '[a-z_]+');
+            Route::get('/settings', [\App\Http\Controllers\Api\BooksController::class, 'settings']);
+            Route::put('/settings', [\App\Http\Controllers\Api\BooksController::class, 'saveSettings']);
+            Route::post('/sync', [\App\Http\Controllers\Api\BooksController::class, 'sync']);
         });
 
         // Ops brief §9: Director live profit — tier:director + HR unlock.

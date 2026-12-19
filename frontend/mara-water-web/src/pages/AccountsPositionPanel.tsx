@@ -3,6 +3,7 @@ import { Download, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../services/api';
 import { formatDate } from '../utils/dates';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 
 type Line = { date?: string; description?: string; amount?: number; bucket?: string; reason?: string; party?: string; account?: string; balance?: number; due?: string; customer?: string };
 type Purchase = { label: string; full: number; paid: number; still_owed: number; note: string };
@@ -153,6 +154,8 @@ const AccountsPositionPanel: React.FC = () => {
           <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
         </button>
       </div>
+
+      <TransactionLogsDownload />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <Stat label="Total sales (bales × price)" value={money(data.sales.total_sales)} note={`${data.sales.bales} bottled bales at 360 / 360 / 370 / 400 (5L). No refills. Same figure on every dashboard.`} tone="good" />

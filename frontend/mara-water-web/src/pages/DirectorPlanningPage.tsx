@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { Download, Loader2, RefreshCw, Save, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { api } from '../services/api';
 import { PageShell, PageHero } from '../components/PageShell';
+import TransactionLogsDownload from '../components/TransactionLogsDownload';
 import AccountsPositionPanel from './AccountsPositionPanel';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -625,8 +626,9 @@ const DirectorPlanningPage: React.FC = () => {
             <Link to="/operations" className="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/15 text-white border border-white/30 hover:bg-white/25">
               <ArrowLeft className="w-4 h-4 mr-2" /> Operations
             </Link>
+            <TransactionLogsDownload variant="compact" />
             <button type="button" onClick={download} className="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/15 text-white border border-white/30 hover:bg-white/25">
-              <Download className="w-4 h-4 mr-2" /> Excel
+              <Download className="w-4 h-4 mr-2" /> Model Excel
             </button>
             <button type="button" onClick={reset} disabled={saving} className="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/15 text-white border border-white/30 hover:bg-white/25 disabled:opacity-50">
               <RefreshCw className="w-4 h-4 mr-2" /> Reset
